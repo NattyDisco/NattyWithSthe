@@ -1,8 +1,12 @@
 import { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
-import { Globe } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { Separator } from "@/components/ui/separator";
+import { Globe, Building2, Bell, Shield, Palette, Receipt } from "lucide-react";
 
 const languages = [
   { code: 'en', name: 'English' },
@@ -17,8 +21,27 @@ const languages = [
   { code: 'ja', name: '日本語 (Japanese)' },
 ];
 
+const currencies = [
+  { code: 'USD', name: 'US Dollar ($)' },
+  { code: 'AED', name: 'UAE Dirham (د.إ)' },
+  { code: 'EUR', name: 'Euro (€)' },
+  { code: 'GBP', name: 'British Pound (£)' },
+  { code: 'INR', name: 'Indian Rupee (₹)' },
+  { code: 'SAR', name: 'Saudi Riyal (﷼)' },
+];
+
 const SettingsPage = () => {
   const [language, setLanguage] = useState('en');
+  const [currency, setCurrency] = useState('USD');
+  const [companyName, setCompanyName] = useState('My Company');
+  const [companyEmail, setCompanyEmail] = useState('info@company.com');
+  const [companyPhone, setCompanyPhone] = useState('+971 50 000 0000');
+  const [taxRate, setTaxRate] = useState('15');
+  const [emailNotif, setEmailNotif] = useState(true);
+  const [docExpiry, setDocExpiry] = useState(true);
+  const [leaveNotif, setLeaveNotif] = useState(true);
+  const [darkMode, setDarkMode] = useState(false);
+  const [receiptHeader, setReceiptHeader] = useState('Thank you for your purchase!');
 
   return (
     <div className="space-y-6">
@@ -27,27 +50,118 @@ const SettingsPage = () => {
         <p className="text-muted-foreground">Configure your system preferences.</p>
       </div>
 
-      <Card className="max-w-lg">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Globe className="h-5 w-5" />Language & Region</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label>Display Language</Label>
-            <Select value={language} onValueChange={setLanguage}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {languages.map(l => (
-                  <SelectItem key={l.code} value={l.code}>{l.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-muted-foreground">
-              This setting changes the interface language across all modules.
-            </p>
-          </div>
-        </CardContent>
-      </Card>
+      <div className="grid gap-6 md:grid-cols-2">
+        {/* Language & Region */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-lg"><Globe className="h-5 w-5" />Language & Region</CardTitle>
+            <CardDescription>Display language and currency preferences.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label>Display Language</Label>
+              <Select value={language} onValueChange={setLanguage}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {languages.map(l => <SelectItem key={l.code} value={l.code}>{l.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Currency</Label>
+              <Select value={currency} onValueChange={setCurrency}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {currencies.map(c => <SelectItem key={c.code} value={c.code}>{c.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Company Profile */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-lg"><Building2 className="h-5 w-5" />Company Profile</CardTitle>
+            <CardDescription>Your organization details.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2"><Label>Company Name</Label><Input value={companyName} onChange={e => setCompanyName(e.target.value)} /></div>
+            <div className="space-y-2"><Label>Email</Label><Input type="email" value={companyEmail} onChange={e => setCompanyEmail(e.target.value)} /></div>
+            <div className="space-y-2"><Label>Phone</Label><Input value={companyPhone} onChange={e => setCompanyPhone(e.target.value)} /></div>
+          </CardContent>
+        </Card>
+
+        {/* Notifications */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-lg"><Bell className="h-5 w-5" />Notifications</CardTitle>
+            <CardDescription>Control what alerts you receive.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div><Label>Email Notifications</Label><p className="text-xs text-muted-foreground">Receive email alerts</p></div>
+              <Switch checked={emailNotif} onCheckedChange={setEmailNotif} />
+            </div>
+            <Separator />
+            <div className="flex items-center justify-between">
+              <div><Label>Document Expiry Alerts</Label><p className="text-xs text-muted-foreground">Alerts before documents expire</p></div>
+              <Switch checked={docExpiry} onCheckedChange={setDocExpiry} />
+            </div>
+            <Separator />
+            <div className="flex items-center justify-between">
+              <div><Label>Leave Request Alerts</Label><p className="text-xs text-muted-foreground">Notify on new leave requests</p></div>
+              <Switch checked={leaveNotif} onCheckedChange={setLeaveNotif} />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* POS & Tax */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-lg"><Receipt className="h-5 w-5" />POS & Tax</CardTitle>
+            <CardDescription>Point of sale and tax configuration.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label>Tax Rate (%)</Label>
+              <Input type="number" value={taxRate} onChange={e => setTaxRate(e.target.value)} />
+              <p className="text-xs text-muted-foreground">Applied to all POS transactions.</p>
+            </div>
+            <div className="space-y-2">
+              <Label>Receipt Footer Message</Label>
+              <Input value={receiptHeader} onChange={e => setReceiptHeader(e.target.value)} />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Appearance */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-lg"><Palette className="h-5 w-5" />Appearance</CardTitle>
+            <CardDescription>Theme and display settings.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div><Label>Dark Mode</Label><p className="text-xs text-muted-foreground">Switch to dark theme</p></div>
+              <Switch checked={darkMode} onCheckedChange={setDarkMode} />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Security */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-lg"><Shield className="h-5 w-5" />Security</CardTitle>
+            <CardDescription>Account and access settings.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2"><Label>Current Password</Label><Input type="password" placeholder="••••••••" /></div>
+            <div className="space-y-2"><Label>New Password</Label><Input type="password" placeholder="••••••••" /></div>
+            <Button variant="outline" className="w-full">Update Password</Button>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 };
