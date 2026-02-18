@@ -6,7 +6,9 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import { Globe, Building2, Bell, Shield, Palette, Receipt } from "lucide-react";
+import { Globe, Building2, Bell, Shield, Palette, Receipt, LogOut } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "@/components/ui/sonner";
 
 const languages = [
   { code: 'en', name: 'English' },
@@ -19,15 +21,55 @@ const languages = [
   { code: 'ru', name: 'Русский (Russian)' },
   { code: 'de', name: 'Deutsch (German)' },
   { code: 'ja', name: '日本語 (Japanese)' },
+  { code: 'st', name: 'Sesotho' },
+  { code: 'zu', name: 'isiZulu' },
+  { code: 'sw', name: 'Kiswahili (Swahili)' },
+  { code: 'am', name: 'አማርኛ (Amharic)' },
+  { code: 'ha', name: 'Hausa' },
+  { code: 'yo', name: 'Yorùbá' },
+  { code: 'ig', name: 'Igbo' },
 ];
 
 const currencies = [
   { code: 'USD', name: 'US Dollar ($)' },
-  { code: 'AED', name: 'UAE Dirham (د.إ)' },
   { code: 'EUR', name: 'Euro (€)' },
   { code: 'GBP', name: 'British Pound (£)' },
-  { code: 'INR', name: 'Indian Rupee (₹)' },
+  { code: 'AED', name: 'UAE Dirham (د.إ)' },
   { code: 'SAR', name: 'Saudi Riyal (﷼)' },
+  { code: 'INR', name: 'Indian Rupee (₹)' },
+  // African currencies
+  { code: 'LSL', name: 'Lesotho Maloti (LSL)' },
+  { code: 'ZAR', name: 'South African Rand (R)' },
+  { code: 'NGN', name: 'Nigerian Naira (₦)' },
+  { code: 'KES', name: 'Kenyan Shilling (KSh)' },
+  { code: 'GHS', name: 'Ghanaian Cedi (GH₵)' },
+  { code: 'ETB', name: 'Ethiopian Birr (Br)' },
+  { code: 'TZS', name: 'Tanzanian Shilling (TSh)' },
+  { code: 'UGX', name: 'Ugandan Shilling (USh)' },
+  { code: 'RWF', name: 'Rwandan Franc (FRw)' },
+  { code: 'MWK', name: 'Malawian Kwacha (MK)' },
+  { code: 'ZMW', name: 'Zambian Kwacha (ZK)' },
+  { code: 'BWP', name: 'Botswana Pula (P)' },
+  { code: 'NAD', name: 'Namibian Dollar (N$)' },
+  { code: 'MZN', name: 'Mozambican Metical (MT)' },
+  { code: 'MAD', name: 'Moroccan Dirham (MAD)' },
+  { code: 'EGP', name: 'Egyptian Pound (E£)' },
+  { code: 'XOF', name: 'West African CFA (CFA)' },
+  { code: 'XAF', name: 'Central African CFA (FCFA)' },
+  { code: 'AOA', name: 'Angolan Kwanza (Kz)' },
+  { code: 'CDF', name: 'Congolese Franc (FC)' },
+  { code: 'SZL', name: 'Eswatini Lilangeni (E)' },
+  { code: 'MUR', name: 'Mauritian Rupee (₨)' },
+  { code: 'SCR', name: 'Seychellois Rupee (₨)' },
+  { code: 'GMD', name: 'Gambian Dalasi (D)' },
+  { code: 'SLL', name: 'Sierra Leonean Leone (Le)' },
+  { code: 'LRD', name: 'Liberian Dollar (L$)' },
+  { code: 'DJF', name: 'Djiboutian Franc (Fdj)' },
+  { code: 'SDG', name: 'Sudanese Pound (SDG)' },
+  { code: 'SOS', name: 'Somali Shilling (Sh)' },
+  { code: 'TND', name: 'Tunisian Dinar (DT)' },
+  { code: 'DZD', name: 'Algerian Dinar (DA)' },
+  { code: 'LYD', name: 'Libyan Dinar (LD)' },
 ];
 
 const SettingsPage = () => {
@@ -43,11 +85,21 @@ const SettingsPage = () => {
   const [darkMode, setDarkMode] = useState(false);
   const [receiptHeader, setReceiptHeader] = useState('Thank you for your purchase!');
 
+  const handleSignOut = async () => {
+    await supabase.auth.signOut();
+    toast.success("Signed out successfully");
+  };
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
-        <p className="text-muted-foreground">Configure your system preferences.</p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
+          <p className="text-muted-foreground">Configure your system preferences.</p>
+        </div>
+        <Button variant="destructive" onClick={handleSignOut}>
+          <LogOut className="h-4 w-4 mr-2" />Sign Out
+        </Button>
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">
