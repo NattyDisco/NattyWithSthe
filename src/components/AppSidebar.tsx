@@ -1,4 +1,4 @@
-import { LayoutDashboard, CheckSquare, CalendarCheck, CalendarOff, DollarSign, Users, ShoppingCart, FileText, Settings } from "lucide-react";
+import { LayoutDashboard, CheckSquare, CalendarCheck, CalendarOff, DollarSign, Users, ShoppingCart, FileText, Settings, Megaphone, BarChart3 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
@@ -8,14 +8,16 @@ import {
 const mainItems = [
   { title: "Dashboard", url: "/", icon: LayoutDashboard },
   { title: "Tasks", url: "/tasks", icon: CheckSquare },
-  { title: "Mark Attendance", url: "/attendance", icon: CalendarCheck },
-  { title: "Leave Requests", url: "/leave-requests", icon: CalendarOff },
+  { title: "Attendance", url: "/attendance", icon: CalendarCheck },
+  { title: "Leave Management", url: "/leave-requests", icon: CalendarOff },
   { title: "Payroll", url: "/payroll", icon: DollarSign },
 ];
 
 const managementItems = [
   { title: "Employees", url: "/employees", icon: Users },
   { title: "Documents", url: "/documents", icon: FileText },
+  { title: "Announcements", url: "/announcements", icon: Megaphone },
+  { title: "Reports", url: "/reports", icon: BarChart3 },
   { title: "POS System", url: "/pos", icon: ShoppingCart },
 ];
 

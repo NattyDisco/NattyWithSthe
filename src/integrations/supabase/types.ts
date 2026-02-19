@@ -14,6 +14,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      announcements: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          priority: string
+          title: string
+          user_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          priority?: string
+          title: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          priority?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       attendance: {
         Row: {
           created_at: string
@@ -53,6 +80,7 @@ export type Database = {
         Row: {
           created_at: string
           expiry_date: string
+          file_url: string | null
           id: string
           name: string
           registered_date: string
@@ -62,6 +90,7 @@ export type Database = {
         Insert: {
           created_at?: string
           expiry_date: string
+          file_url?: string | null
           id?: string
           name: string
           registered_date: string
@@ -71,6 +100,7 @@ export type Database = {
         Update: {
           created_at?: string
           expiry_date?: string
+          file_url?: string | null
           id?: string
           name?: string
           registered_date?: string
@@ -227,23 +257,38 @@ export type Database = {
       }
       tasks: {
         Row: {
+          assigned_to: string | null
+          category: string
           completed: boolean
           created_at: string
+          description: string | null
+          due_date: string | null
           id: string
+          priority: string
           title: string
           user_id: string
         }
         Insert: {
+          assigned_to?: string | null
+          category?: string
           completed?: boolean
           created_at?: string
+          description?: string | null
+          due_date?: string | null
           id?: string
+          priority?: string
           title: string
           user_id: string
         }
         Update: {
+          assigned_to?: string | null
+          category?: string
           completed?: boolean
           created_at?: string
+          description?: string | null
+          due_date?: string | null
           id?: string
+          priority?: string
           title?: string
           user_id?: string
         }
