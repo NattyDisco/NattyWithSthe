@@ -1,1 +1,4 @@
 project_id = "rxltmoqzvqcwchrmzgaf"
+
+[functions.check-document-expiry]
+verify_jwt = false

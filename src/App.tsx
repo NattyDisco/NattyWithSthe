@@ -17,6 +17,8 @@ import Employees from "./pages/Employees";
 import Documents from "./pages/Documents";
 import POS from "./pages/POS";
 import SettingsPage from "./pages/Settings";
+import Announcements from "./pages/Announcements";
+import Reports from "./pages/Reports";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 
@@ -76,6 +78,8 @@ const App = () => {
                 <Route path="/payroll" element={<Payroll />} />
                 <Route path="/employees" element={<Employees />} />
                 <Route path="/documents" element={<Documents />} />
+                <Route path="/announcements" element={<Announcements />} />
+                <Route path="/reports" element={<Reports />} />
                 <Route path="/pos" element={<POS />} />
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="*" element={<NotFound />} />
