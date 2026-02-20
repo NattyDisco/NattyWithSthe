@@ -296,10 +296,58 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      attendance_summary: {
+        Row: {
+          days_absent: number | null
+          days_half_day: number | null
+          days_holiday: number | null
+          days_leave: number | null
+          days_present: number | null
+          employee_id: string | null
+          employee_name: string | null
+          first_record: string | null
+          last_record: string | null
+          total_records: number | null
+          user_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
-      [_ in never]: never
+      get_attendance_report: {
+        Args: {
+          p_employee_id: string
+          p_end_date: string
+          p_start_date: string
+          p_user_id: string
+        }
+        Returns: {
+          days_absent: number
+          days_half_day: number
+          days_holiday: number
+          days_leave: number
+          days_present: number
+          total_records: number
+        }[]
+      }
+      get_expiring_documents: {
+        Args: { days_ahead?: number }
+        Returns: {
+          expiry_date: string
+          id: string
+          name: string
+          type: string
+          user_id: string
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never
