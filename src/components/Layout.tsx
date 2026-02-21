@@ -1,7 +1,6 @@
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/AppSidebar";
-import { Bell } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { TopBar } from "@/components/TopBar";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
@@ -9,12 +8,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <div className="min-h-screen min-h-[100dvh] flex w-full">
         <AppSidebar />
         <div className="flex-1 flex flex-col min-w-0">
-          <header className="h-14 border-b bg-card flex items-center justify-between px-4 shrink-0 sticky top-0 z-10">
-            <SidebarTrigger />
-            <Button variant="ghost" size="icon">
-              <Bell className="h-5 w-5" />
-            </Button>
-          </header>
+          <TopBar />
           <main className="flex-1 p-4 md:p-6 overflow-auto">
             {children}
           </main>
