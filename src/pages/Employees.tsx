@@ -56,7 +56,7 @@ const Employees = () => {
           <DialogTrigger asChild>
             <Button onClick={openAdd}><Plus className="h-4 w-4 mr-2" />Add Employee</Button>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent className="max-h-[85dvh] overflow-y-auto" onOpenAutoFocus={(e) => e.preventDefault()}>
             <DialogHeader>
               <DialogTitle>{editing ? 'Edit Employee' : 'Add Employee'}</DialogTitle>
             </DialogHeader>
