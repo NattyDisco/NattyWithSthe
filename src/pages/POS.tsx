@@ -16,6 +16,7 @@ interface CartItem { product: Product; qty: number; discount: number; }
 interface Sale { items: CartItem[]; subtotal: number; discountTotal: number; tax: number; total: number; date: string; }
 
 const TAX_RATE = 0.15;
+const CUR = "M"; // Lesotho Maloti
 
 const POS = () => {
   const [products, setProducts] = useState(initialProducts);
@@ -199,7 +200,7 @@ const POS = () => {
                     <Badge variant="outline" className="text-xs">{p.category}</Badge>
                   </div>
                   <div className="mt-3 flex items-center justify-between">
-                    <span className="text-lg font-bold">${p.price.toFixed(2)}</span>
+                    <span className="text-lg font-bold">{CUR} {p.price.toFixed(2)}</span>
                     <span className="text-xs text-muted-foreground">Stock: {p.stock}</span>
                   </div>
                   {/* Edit/Delete buttons */}
@@ -234,7 +235,7 @@ const POS = () => {
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-sm font-medium">{c.product.name}</p>
-                      <p className="text-xs text-muted-foreground">${c.product.price.toFixed(2)} each</p>
+                      <p className="text-xs text-muted-foreground">{CUR} {c.product.price.toFixed(2)} each</p>
                     </div>
                     <div className="flex items-center gap-1">
                       <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => updateQty(c.product.id, -1)}><Minus className="h-3 w-3" /></Button>
@@ -246,7 +247,7 @@ const POS = () => {
                     <Button variant="ghost" size="sm" className="h-6 px-2 text-xs" onClick={() => openDiscount(c.product.id)}>
                       <Percent className="h-3 w-3 mr-1" />{c.discount > 0 ? `${c.discount}% off` : "Discount"}
                     </Button>
-                    <span className="font-medium">${afterDiscount.toFixed(2)}</span>
+                    <span className="font-medium">{CUR} {afterDiscount.toFixed(2)}</span>
                   </div>
                 </div>
               );
@@ -254,9 +255,9 @@ const POS = () => {
             {cart.length > 0 && (
               <>
                 <div className="space-y-1 pt-3 border-t text-sm">
-                  <div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><span>${subtotal.toFixed(2)}</span></div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">Tax (15%)</span><span>${taxAmount.toFixed(2)}</span></div>
-                  <div className="flex justify-between font-bold text-base pt-1 border-t"><span>Total</span><span>${total.toFixed(2)}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><span>{CUR} {subtotal.toFixed(2)}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Tax (15%)</span><span>{CUR} {taxAmount.toFixed(2)}</span></div>
+                  <div className="flex justify-between font-bold text-base pt-1 border-t"><span>Total</span><span>{CUR} {total.toFixed(2)}</span></div>
                 </div>
                 <Button className="w-full" onClick={checkout}>
                   <ReceiptText className="h-4 w-4 mr-2" />Checkout
@@ -363,19 +364,19 @@ const POS = () => {
                         <td className="py-1">{c.product.name}</td>
                         <td className="text-right">{c.qty}</td>
                         <td className="text-right">{c.discount > 0 ? `${c.discount}%` : "-"}</td>
-                        <td className="text-right">${after.toFixed(2)}</td>
+                        <td className="text-right">{CUR} {after.toFixed(2)}</td>
                       </tr>
                     );
                   })}
                 </tbody>
               </table>
               <div className="border-t border-dashed mt-2 pt-2 space-y-1 text-sm">
-                <div className="flex justify-between"><span>Subtotal</span><span>${currentReceipt.subtotal.toFixed(2)}</span></div>
+                <div className="flex justify-between"><span>Subtotal</span><span>{CUR} {currentReceipt.subtotal.toFixed(2)}</span></div>
                 {currentReceipt.discountTotal > 0 && (
-                  <div className="flex justify-between text-muted-foreground"><span>Discount</span><span>-${currentReceipt.discountTotal.toFixed(2)}</span></div>
+                  <div className="flex justify-between text-muted-foreground"><span>Discount</span><span>-{CUR} {currentReceipt.discountTotal.toFixed(2)}</span></div>
                 )}
-                <div className="flex justify-between"><span>Tax (15%)</span><span>${currentReceipt.tax.toFixed(2)}</span></div>
-                <div className="flex justify-between font-bold text-base border-t border-dashed pt-1"><span>Total</span><span>${currentReceipt.total.toFixed(2)}</span></div>
+                <div className="flex justify-between"><span>Tax (15%)</span><span>{CUR} {currentReceipt.tax.toFixed(2)}</span></div>
+                <div className="flex justify-between font-bold text-base border-t border-dashed pt-1"><span>Total</span><span>{CUR} {currentReceipt.total.toFixed(2)}</span></div>
               </div>
               <p className="text-center text-xs text-muted-foreground mt-4">Thank you for your purchase!</p>
             </div>
@@ -397,11 +398,11 @@ const POS = () => {
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
               <Card><CardContent className="p-4 text-center"><p className="text-xs text-muted-foreground">Transactions</p><p className="text-2xl font-bold">{todaySales.length}</p></CardContent></Card>
-              <Card><CardContent className="p-4 text-center"><p className="text-xs text-muted-foreground">Subtotal</p><p className="text-2xl font-bold">${dailySubtotal.toFixed(2)}</p></CardContent></Card>
-              <Card><CardContent className="p-4 text-center"><p className="text-xs text-muted-foreground">Discounts</p><p className="text-2xl font-bold text-destructive">-${dailyDiscount.toFixed(2)}</p></CardContent></Card>
-              <Card><CardContent className="p-4 text-center"><p className="text-xs text-muted-foreground">Tax (15%)</p><p className="text-2xl font-bold text-accent">${dailyTax.toFixed(2)}</p></CardContent></Card>
+              <Card><CardContent className="p-4 text-center"><p className="text-xs text-muted-foreground">Subtotal</p><p className="text-2xl font-bold">{CUR} {dailySubtotal.toFixed(2)}</p></CardContent></Card>
+              <Card><CardContent className="p-4 text-center"><p className="text-xs text-muted-foreground">Discounts</p><p className="text-2xl font-bold text-destructive">-{CUR} {dailyDiscount.toFixed(2)}</p></CardContent></Card>
+              <Card><CardContent className="p-4 text-center"><p className="text-xs text-muted-foreground">Tax (15%)</p><p className="text-2xl font-bold text-accent">{CUR} {dailyTax.toFixed(2)}</p></CardContent></Card>
             </div>
-            <Card><CardContent className="p-4 text-center"><p className="text-xs text-muted-foreground">Total Revenue</p><p className="text-3xl font-bold">${dailyTotal.toFixed(2)}</p></CardContent></Card>
+            <Card><CardContent className="p-4 text-center"><p className="text-xs text-muted-foreground">Total Revenue</p><p className="text-3xl font-bold">{CUR} {dailyTotal.toFixed(2)}</p></CardContent></Card>
           </div>
           <DialogFooter><Button variant="outline" onClick={() => setSummaryOpen(false)}>Close</Button></DialogFooter>
         </DialogContent>
