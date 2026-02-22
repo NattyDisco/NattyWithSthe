@@ -5,12 +5,27 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { useEmployees } from "@/context/EmployeeContext";
-import { DollarSign, TrendingUp, TrendingDown, Wallet, Download } from "lucide-react";
+import { DollarSign, TrendingUp, TrendingDown, Wallet, Download, Plus } from "lucide-react";
+import { toast } from "sonner";
 
 const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+interface PayrollEntry {
+  id: string;
+  employeeName: string;
+  department: string;
+  salary: number;
+  tax: number;
+  insurance: number;
+  deduction: number;
+  bonus: number;
+  commission: number;
+  month: string;
+  year: string;
+}
 
 const Payroll = () => {
   const { employees } = useEmployees();
@@ -21,6 +36,13 @@ const Payroll = () => {
   const [editEmp, setEditEmp] = useState<string | null>(null);
   const [editDeduction, setEditDeduction] = useState('');
   const [editBonus, setEditBonus] = useState('');
+
+  // New payroll entry
+  const [newOpen, setNewOpen] = useState(false);
+  const [manualEntries, setManualEntries] = useState<PayrollEntry[]>([]);
+  const [newForm, setNewForm] = useState({
+    employeeName: '', department: '', salary: '', tax: '', insurance: '', deduction: '', bonus: '', commission: '',
+  });
 
   const years = Array.from({ length: 7 }, (_, i) => (2020 + i).toString());
 
@@ -36,7 +58,17 @@ const Payroll = () => {
     return { ...emp, tax, insurance, standardDeductions, custom, bonus, commission, totalDeductions, netPay };
   });
 
-  const totals = payrollData.reduce(
+  // Merge manual entries for this month/year
+  const filteredManual = manualEntries.filter(e => e.month === selectedMonth && e.year === selectedYear);
+  const manualPayroll = filteredManual.map(e => {
+    const totalDeductions = e.tax + e.insurance + e.deduction;
+    const netPay = e.salary - totalDeductions + e.commission + e.bonus;
+    return { id: e.id, name: e.employeeName, department: e.department, salary: e.salary, tax: e.tax, insurance: e.insurance, custom: e.deduction, bonus: e.bonus, commission: e.commission, totalDeductions, netPay };
+  });
+
+  const allPayroll = [...payrollData, ...manualPayroll];
+
+  const totals = allPayroll.reduce(
     (acc, p) => ({
       salary: acc.salary + p.salary,
       deductions: acc.deductions + p.totalDeductions,
@@ -55,6 +87,32 @@ const Payroll = () => {
     }
   };
 
+  const handleNewPayroll = () => {
+    if (!newForm.employeeName || !newForm.salary) {
+      toast.warning("Employee name and salary are required");
+      return;
+    }
+    const entry: PayrollEntry = {
+      id: `manual-${Date.now()}`,
+      employeeName: newForm.employeeName,
+      department: newForm.department || 'General',
+      salary: parseFloat(newForm.salary) || 0,
+      tax: parseFloat(newForm.tax) || 0,
+      insurance: parseFloat(newForm.insurance) || 0,
+      deduction: parseFloat(newForm.deduction) || 0,
+      bonus: parseFloat(newForm.bonus) || 0,
+      commission: parseFloat(newForm.commission) || 0,
+      month: selectedMonth,
+      year: selectedYear,
+    };
+    setManualEntries(prev => [...prev, entry]);
+    setNewForm({ employeeName: '', department: '', salary: '', tax: '', insurance: '', deduction: '', bonus: '', commission: '' });
+    setNewOpen(false);
+    toast.success("Payroll entry added");
+  };
+
+  const fmt = (v: number) => `M ${v.toLocaleString()}`;
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-4">
@@ -62,7 +120,10 @@ const Payroll = () => {
           <h1 className="text-3xl font-bold tracking-tight">Payroll Management</h1>
           <p className="text-muted-foreground">Monthly salary breakdown with deductions, tax, and bonuses.</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
+          <Button onClick={() => setNewOpen(true)}>
+            <Plus className="h-4 w-4 mr-2" />New Payroll Entry
+          </Button>
           <Select value={selectedMonth} onValueChange={setSelectedMonth}>
             <SelectTrigger className="w-[140px]"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -91,7 +152,7 @@ const Payroll = () => {
               <s.icon className={`h-5 w-5 ${s.iconColor}`} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">${s.value.toLocaleString()}</div>
+              <div className="text-2xl font-bold">{fmt(s.value)}</div>
             </CardContent>
           </Card>
         ))}
@@ -118,17 +179,17 @@ const Payroll = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {payrollData.map(p => (
+              {allPayroll.map(p => (
                 <TableRow key={p.id}>
                   <TableCell className="font-medium">{p.name}</TableCell>
                   <TableCell><Badge variant="secondary">{p.department}</Badge></TableCell>
-                  <TableCell className="text-right">${p.salary.toLocaleString()}</TableCell>
-                  <TableCell className="text-right text-destructive">-${p.tax.toLocaleString()}</TableCell>
-                  <TableCell className="text-right text-destructive">-${p.insurance.toLocaleString()}</TableCell>
-                  <TableCell className="text-right text-destructive">{p.custom > 0 ? `-$${p.custom.toLocaleString()}` : '—'}</TableCell>
-                  <TableCell className="text-right text-success">{p.bonus > 0 ? `+$${p.bonus.toLocaleString()}` : '—'}</TableCell>
-                  <TableCell className="text-right text-success">+${p.commission.toLocaleString()}</TableCell>
-                  <TableCell className="text-right font-bold">${p.netPay.toLocaleString()}</TableCell>
+                  <TableCell className="text-right">{fmt(p.salary)}</TableCell>
+                  <TableCell className="text-right text-destructive">-{fmt(p.tax)}</TableCell>
+                  <TableCell className="text-right text-destructive">-{fmt(p.insurance)}</TableCell>
+                  <TableCell className="text-right text-destructive">{p.custom > 0 ? `-${fmt(p.custom)}` : '—'}</TableCell>
+                  <TableCell className="text-right text-success">{p.bonus > 0 ? `+${fmt(p.bonus)}` : '—'}</TableCell>
+                  <TableCell className="text-right text-success">+{fmt(p.commission)}</TableCell>
+                  <TableCell className="text-right font-bold">{fmt(p.netPay)}</TableCell>
                   <TableCell className="text-right">
                     <Dialog>
                       <DialogTrigger asChild>
@@ -142,11 +203,11 @@ const Payroll = () => {
                         <DialogHeader><DialogTitle>Adjust {p.name}'s Pay</DialogTitle></DialogHeader>
                         <div className="grid gap-3 py-4">
                           <div className="space-y-1">
-                            <Label>Additional Deduction ($)</Label>
+                            <Label>Additional Deduction (M)</Label>
                             <Input type="number" value={editDeduction} onChange={e => setEditDeduction(e.target.value)} />
                           </div>
                           <div className="space-y-1">
-                            <Label>Bonus ($)</Label>
+                            <Label>Bonus (M)</Label>
                             <Input type="number" value={editBonus} onChange={e => setEditBonus(e.target.value)} />
                           </div>
                         </div>
@@ -160,16 +221,70 @@ const Payroll = () => {
             <TableFooter>
               <TableRow>
                 <TableCell colSpan={2} className="font-bold">Totals</TableCell>
-                <TableCell className="text-right font-bold">${totals.salary.toLocaleString()}</TableCell>
-                <TableCell colSpan={3} className="text-right font-bold text-destructive">-${totals.deductions.toLocaleString()}</TableCell>
-                <TableCell colSpan={2} className="text-right font-bold text-success">+${(totals.bonus + totals.commission).toLocaleString()}</TableCell>
-                <TableCell className="text-right font-bold">${totals.netPay.toLocaleString()}</TableCell>
+                <TableCell className="text-right font-bold">{fmt(totals.salary)}</TableCell>
+                <TableCell colSpan={3} className="text-right font-bold text-destructive">-{fmt(totals.deductions)}</TableCell>
+                <TableCell colSpan={2} className="text-right font-bold text-success">+{fmt(totals.bonus + totals.commission)}</TableCell>
+                <TableCell className="text-right font-bold">{fmt(totals.netPay)}</TableCell>
                 <TableCell />
               </TableRow>
             </TableFooter>
           </Table>
         </CardContent>
       </Card>
+
+      {/* New Payroll Entry Dialog */}
+      <Dialog open={newOpen} onOpenChange={setNewOpen}>
+        <DialogContent className="max-h-[85dvh] overflow-y-auto" onOpenAutoFocus={(e) => e.preventDefault()}>
+          <DialogHeader>
+            <DialogTitle>New Payroll Entry</DialogTitle>
+            <DialogDescription>Add a manual payroll record for {months[parseInt(selectedMonth)]} {selectedYear}.</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-3">
+            <div className="space-y-1">
+              <Label>Employee Name *</Label>
+              <Input value={newForm.employeeName} onChange={e => setNewForm(prev => ({ ...prev, employeeName: e.target.value }))} placeholder="Full name" />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label>Department</Label>
+                <Input value={newForm.department} onChange={e => setNewForm(prev => ({ ...prev, department: e.target.value }))} placeholder="e.g. Finance" />
+              </div>
+              <div className="space-y-1">
+                <Label>Gross Salary (M) *</Label>
+                <Input type="number" value={newForm.salary} onChange={e => setNewForm(prev => ({ ...prev, salary: e.target.value }))} placeholder="0" />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label>Tax (M)</Label>
+                <Input type="number" value={newForm.tax} onChange={e => setNewForm(prev => ({ ...prev, tax: e.target.value }))} placeholder="0" />
+              </div>
+              <div className="space-y-1">
+                <Label>Insurance (M)</Label>
+                <Input type="number" value={newForm.insurance} onChange={e => setNewForm(prev => ({ ...prev, insurance: e.target.value }))} placeholder="0" />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label>Other Deductions (M)</Label>
+                <Input type="number" value={newForm.deduction} onChange={e => setNewForm(prev => ({ ...prev, deduction: e.target.value }))} placeholder="0" />
+              </div>
+              <div className="space-y-1">
+                <Label>Bonus (M)</Label>
+                <Input type="number" value={newForm.bonus} onChange={e => setNewForm(prev => ({ ...prev, bonus: e.target.value }))} placeholder="0" />
+              </div>
+            </div>
+            <div className="space-y-1">
+              <Label>Commission (M)</Label>
+              <Input type="number" value={newForm.commission} onChange={e => setNewForm(prev => ({ ...prev, commission: e.target.value }))} placeholder="0" />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setNewOpen(false)}>Cancel</Button>
+            <Button onClick={handleNewPayroll}>Add Entry</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
