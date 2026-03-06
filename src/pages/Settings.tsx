@@ -6,9 +6,10 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import { Globe, Building2, Bell, Shield, Palette, Receipt, LogOut } from "lucide-react";
+import { Globe, Building2, Bell, Shield, Palette, Receipt, LogOut, Save } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/components/ui/sonner";
+import ProfileCard from "@/components/settings/ProfileCard";
 
 const languages = [
   { code: 'en', name: 'English' },
@@ -37,7 +38,6 @@ const currencies = [
   { code: 'AED', name: 'UAE Dirham (د.إ)' },
   { code: 'SAR', name: 'Saudi Riyal (﷼)' },
   { code: 'INR', name: 'Indian Rupee (₹)' },
-  // African currencies
   { code: 'LSL', name: 'Lesotho Maloti (LSL)' },
   { code: 'ZAR', name: 'South African Rand (R)' },
   { code: 'NGN', name: 'Nigerian Naira (₦)' },
@@ -74,20 +74,49 @@ const currencies = [
 
 const SettingsPage = () => {
   const [language, setLanguage] = useState('en');
-  const [currency, setCurrency] = useState('USD');
+  const [currency, setCurrency] = useState('LSL');
   const [companyName, setCompanyName] = useState('My Company');
   const [companyEmail, setCompanyEmail] = useState('info@company.com');
-  const [companyPhone, setCompanyPhone] = useState('+971 50 000 0000');
+  const [companyPhone, setCompanyPhone] = useState('+266 0000 0000');
   const [taxRate, setTaxRate] = useState('15');
   const [emailNotif, setEmailNotif] = useState(true);
   const [docExpiry, setDocExpiry] = useState(true);
   const [leaveNotif, setLeaveNotif] = useState(true);
+  const [payrollNotif, setPayrollNotif] = useState(true);
   const [darkMode, setDarkMode] = useState(false);
   const [receiptHeader, setReceiptHeader] = useState('Thank you for your purchase!');
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
     toast.success("Signed out successfully");
+  };
+
+  const handleUpdatePassword = async () => {
+    if (!newPassword) {
+      toast.error("Please enter a new password");
+      return;
+    }
+    if (newPassword.length < 6) {
+      toast.error("Password must be at least 6 characters");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      toast.error("Passwords do not match");
+      return;
+    }
+    try {
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) throw error;
+      toast.success("Password updated successfully");
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+    } catch (err: any) {
+      toast.error(err.message || "Failed to update password");
+    }
   };
 
   return (
@@ -103,6 +132,9 @@ const SettingsPage = () => {
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">
+        {/* Profile Card - spans full width */}
+        <ProfileCard />
+
         {/* Language & Region */}
         <Card>
           <CardHeader>
@@ -165,6 +197,11 @@ const SettingsPage = () => {
               <div><Label>Leave Request Alerts</Label><p className="text-xs text-muted-foreground">Notify on new leave requests</p></div>
               <Switch checked={leaveNotif} onCheckedChange={setLeaveNotif} />
             </div>
+            <Separator />
+            <div className="flex items-center justify-between">
+              <div><Label>Payroll Notifications</Label><p className="text-xs text-muted-foreground">Alerts for payroll processing</p></div>
+              <Switch checked={payrollNotif} onCheckedChange={setPayrollNotif} />
+            </div>
           </CardContent>
         </Card>
 
@@ -208,9 +245,10 @@ const SettingsPage = () => {
             <CardDescription>Account and access settings.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="space-y-2"><Label>Current Password</Label><Input type="password" placeholder="••••••••" /></div>
-            <div className="space-y-2"><Label>New Password</Label><Input type="password" placeholder="••••••••" /></div>
-            <Button variant="outline" className="w-full">Update Password</Button>
+            <div className="space-y-2"><Label>Current Password</Label><Input type="password" placeholder="••••••••" value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} /></div>
+            <div className="space-y-2"><Label>New Password</Label><Input type="password" placeholder="••••••••" value={newPassword} onChange={e => setNewPassword(e.target.value)} /></div>
+            <div className="space-y-2"><Label>Confirm New Password</Label><Input type="password" placeholder="••••••••" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} /></div>
+            <Button variant="outline" className="w-full" onClick={handleUpdatePassword}>Update Password</Button>
           </CardContent>
         </Card>
       </div>
