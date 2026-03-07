@@ -1,58 +1,84 @@
-import { useState, useEffect } from "react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
+import { useState, useEffect, useMemo } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
-import { Plus, AlertTriangle, CheckCircle, XCircle, Upload, Download, Trash2 } from "lucide-react";
+import { Plus, Search, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
+import DocumentSummary from "@/components/documents/DocumentSummary";
+import DocumentTable, { DocRecord, getExpiryStatus } from "@/components/documents/DocumentTable";
+import DocumentForm from "@/components/documents/DocumentForm";
 
 const docTypes = ["License", "Visa", "Insurance", "Contract", "Permit", "Certificate", "Other"];
-
-const getExpiryStatus = (expiryDate: string) => {
-  const now = new Date();
-  const expiry = new Date(expiryDate);
-  const daysLeft = Math.ceil((expiry.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-  if (daysLeft < 0) return { label: 'Expired', style: 'bg-destructive/15 text-destructive border-destructive/30', icon: XCircle, urgent: true };
-  if (daysLeft <= 10) return { label: `${daysLeft}d left ⚠️`, style: 'bg-destructive/15 text-destructive border-destructive/30', icon: AlertTriangle, urgent: true };
-  if (daysLeft <= 30) return { label: `${daysLeft}d left`, style: 'bg-warning/15 text-warning border-warning/30', icon: AlertTriangle, urgent: false };
-  return { label: 'Valid', style: 'bg-success/15 text-success border-success/30', icon: CheckCircle, urgent: false };
-};
-
-interface DocRecord {
-  id: string;
-  name: string;
-  type: string;
-  registered_date: string;
-  expiry_date: string;
-  file_url: string | null;
-  user_id: string;
-  created_at: string;
-}
 
 const Documents = () => {
   const [docs, setDocs] = useState<DocRecord[]>([]);
   const [open, setOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [form, setForm] = useState({ name: '', type: '', registered_date: '', expiry_date: '' });
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [form, setForm] = useState({ name: '', type: '', registered_date: '', expiry_date: '', notes: '' });
   const [file, setFile] = useState<File | null>(null);
+  const [search, setSearch] = useState('');
+  const [filterType, setFilterType] = useState('all');
+  const [filterStatus, setFilterStatus] = useState('all');
 
   const fetchDocs = async () => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
     const { data } = await supabase.from('documents').select('*').eq('user_id', user.id).order('expiry_date', { ascending: true });
-    if (data) setDocs(data);
+    if (data) setDocs(data as DocRecord[]);
   };
 
   useEffect(() => { fetchDocs(); }, []);
 
-  const addDoc = async () => {
+  const filteredDocs = useMemo(() => {
+    return docs.filter(d => {
+      if (search && !d.name.toLowerCase().includes(search.toLowerCase()) && !d.type.toLowerCase().includes(search.toLowerCase())) return false;
+      if (filterType !== 'all' && d.type !== filterType) return false;
+      if (filterStatus !== 'all') {
+        const s = getExpiryStatus(d.expiry_date);
+        if (filterStatus === 'expired' && s.label !== 'Expired') return false;
+        if (filterStatus === 'expiring' && !s.urgent) return false;
+        if (filterStatus === 'valid' && (s.urgent || s.label === 'Expired')) return false;
+      }
+      return true;
+    });
+  }, [docs, search, filterType, filterStatus]);
+
+  const summary = useMemo(() => {
+    let valid = 0, expiring = 0, expired = 0;
+    docs.forEach(d => {
+      const s = getExpiryStatus(d.expiry_date);
+      if (s.label === 'Expired') expired++;
+      else if (s.urgent) expiring++;
+      else valid++;
+    });
+    return { total: docs.length, valid, expiring, expired };
+  }, [docs]);
+
+  const urgentDocs = docs.filter(d => getExpiryStatus(d.expiry_date).urgent);
+
+  const resetForm = () => {
+    setForm({ name: '', type: '', registered_date: '', expiry_date: '', notes: '' });
+    setFile(null);
+    setEditingId(null);
+  };
+
+  const handleOpenChange = (v: boolean) => {
+    setOpen(v);
+    if (!v) resetForm();
+  };
+
+  const handleEdit = (doc: DocRecord) => {
+    setEditingId(doc.id);
+    setForm({ name: doc.name, type: doc.type, registered_date: doc.registered_date, expiry_date: doc.expiry_date, notes: doc.notes || '' });
+    setOpen(true);
+  };
+
+  const handleSubmit = async () => {
     if (!form.name || !form.type || !form.registered_date || !form.expiry_date) {
-      toast.warning("Fill all fields"); return;
+      toast.warning("Fill all required fields"); return;
     }
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
@@ -63,160 +89,126 @@ const Documents = () => {
     if (file) {
       const filePath = `${user.id}/${Date.now()}-${file.name}`;
       const { error: uploadError } = await supabase.storage.from('documents').upload(filePath, file);
-      if (uploadError) {
-        toast.error("File upload failed");
-        setUploading(false);
-        return;
-      }
+      if (uploadError) { toast.error("File upload failed"); setUploading(false); return; }
       const { data: urlData } = supabase.storage.from('documents').getPublicUrl(filePath);
       file_url = urlData.publicUrl;
     }
 
-    const { error } = await supabase.from('documents').insert({
-      name: form.name,
-      type: form.type,
-      registered_date: form.registered_date,
-      expiry_date: form.expiry_date,
-      file_url,
-      user_id: user.id,
-    });
-    setUploading(false);
+    if (editingId) {
+      const updateData: Record<string, unknown> = {
+        name: form.name, type: form.type,
+        registered_date: form.registered_date, expiry_date: form.expiry_date,
+      };
+      if (file_url) updateData.file_url = file_url;
+      const { error } = await supabase.from('documents').update(updateData).eq('id', editingId);
+      setUploading(false);
+      if (error) { toast.error("Failed to update"); return; }
+      toast.success("Document updated");
+    } else {
+      const { error } = await supabase.from('documents').insert({
+        name: form.name, type: form.type,
+        registered_date: form.registered_date, expiry_date: form.expiry_date,
+        file_url, user_id: user.id,
+      });
+      setUploading(false);
+      if (error) { toast.error("Failed to add document"); return; }
+      toast.success("Document added");
+    }
 
-    if (error) { toast.error("Failed to add document"); return; }
-    toast.success("Document added");
-    setForm({ name: '', type: '', registered_date: '', expiry_date: '' });
-    setFile(null);
+    resetForm();
     setOpen(false);
     fetchDocs();
   };
 
-  const deleteDoc = async (id: string) => {
+  const handleDelete = async (id: string) => {
     const { error } = await supabase.from('documents').delete().eq('id', id);
     if (error) { toast.error("Failed to delete"); return; }
     toast.success("Document deleted");
     fetchDocs();
   };
 
-  const urgentDocs = docs.filter(d => getExpiryStatus(d.expiry_date).urgent);
-
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Document Management</h1>
-          <p className="text-muted-foreground">Track documents, uploads, and expiry dates. Alerts sent 10 days before expiry.</p>
+          <p className="text-muted-foreground">Track documents, uploads, and expiry dates.</p>
         </div>
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogTrigger asChild>
-            <Button><Plus className="h-4 w-4 mr-2" />Add Document</Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-md">
-            <DialogHeader><DialogTitle>Add Document</DialogTitle></DialogHeader>
-            <div className="grid gap-4 py-4">
-              <div className="space-y-1">
-                <Label>Document Name</Label>
-                <Input value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} placeholder="e.g. Trade License" />
-              </div>
-              <div className="space-y-1">
-                <Label>Type</Label>
-                <Select value={form.type} onValueChange={v => setForm(p => ({ ...p, type: v }))}>
-                  <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
-                  <SelectContent>
-                    {docTypes.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <Label>Registered Date</Label>
-                  <Input type="date" value={form.registered_date} onChange={e => setForm(p => ({ ...p, registered_date: e.target.value }))} />
-                </div>
-                <div className="space-y-1">
-                  <Label>Expiry Date</Label>
-                  <Input type="date" value={form.expiry_date} onChange={e => setForm(p => ({ ...p, expiry_date: e.target.value }))} />
-                </div>
-              </div>
-              <div className="space-y-1">
-                <Label>Upload File (optional)</Label>
-                <Input type="file" onChange={e => setFile(e.target.files?.[0] || null)} />
-              </div>
-            </div>
-            <Button onClick={addDoc} disabled={uploading} className="w-full">
-              {uploading ? "Uploading..." : "Add Document"}
-            </Button>
-          </DialogContent>
-        </Dialog>
+        <Button onClick={() => { resetForm(); setOpen(true); }}>
+          <Plus className="h-4 w-4 mr-2" />Add Document
+        </Button>
       </div>
+
+      <DocumentSummary {...summary} />
 
       {urgentDocs.length > 0 && (
         <Card className="border-destructive/50 bg-destructive/5">
           <CardContent className="pt-4 pb-4">
             <div className="flex items-center gap-2 mb-2">
               <AlertTriangle className="h-5 w-5 text-destructive" />
-              <span className="font-semibold text-destructive">Expiry Alerts</span>
+              <span className="font-semibold text-destructive">Expiry Alerts ({urgentDocs.length})</span>
             </div>
             <ul className="space-y-1">
-              {urgentDocs.map(doc => (
-                <li key={doc.id} className="text-sm">
-                  <span className="font-medium">{doc.name}</span> ({doc.type}) — Expires: {doc.expiry_date}
-                </li>
-              ))}
+              {urgentDocs.map(doc => {
+                const s = getExpiryStatus(doc.expiry_date);
+                return (
+                  <li key={doc.id} className="text-sm flex items-center gap-2">
+                    <s.icon className="h-3.5 w-3.5 text-destructive" />
+                    <span className="font-medium">{doc.name}</span>
+                    <span className="text-muted-foreground">({doc.type})</span>
+                    <span className="text-destructive font-medium ml-auto">{s.label}</span>
+                  </li>
+                );
+              })}
             </ul>
-            <p className="text-xs text-muted-foreground mt-2">Alerts are sent to ndabanattyhlojeng@gmail.com</p>
           </CardContent>
         </Card>
       )}
 
       <Card>
+        <CardHeader className="pb-3">
+          <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+            <CardTitle className="text-lg">All Documents</CardTitle>
+            <div className="flex flex-wrap gap-2">
+              <div className="relative">
+                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input placeholder="Search..." value={search} onChange={e => setSearch(e.target.value)} className="pl-8 w-[180px]" />
+              </div>
+              <Select value={filterType} onValueChange={setFilterType}>
+                <SelectTrigger className="w-[140px]"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Types</SelectItem>
+                  {docTypes.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <Select value={filterStatus} onValueChange={setFilterStatus}>
+                <SelectTrigger className="w-[140px]"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Status</SelectItem>
+                  <SelectItem value="valid">Valid</SelectItem>
+                  <SelectItem value="expiring">Expiring/Expired</SelectItem>
+                  <SelectItem value="expired">Expired Only</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </CardHeader>
         <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Document</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>Registered</TableHead>
-                <TableHead>Expiry</TableHead>
-                <TableHead>File</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {docs.length === 0 && (
-                <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">No documents yet</TableCell></TableRow>
-              )}
-              {docs.map(doc => {
-                const status = getExpiryStatus(doc.expiry_date);
-                return (
-                  <TableRow key={doc.id}>
-                    <TableCell className="font-medium">{doc.name}</TableCell>
-                    <TableCell><Badge variant="secondary">{doc.type}</Badge></TableCell>
-                    <TableCell>{doc.registered_date}</TableCell>
-                    <TableCell>{doc.expiry_date}</TableCell>
-                    <TableCell>
-                      {doc.file_url ? (
-                        <a href={doc.file_url} target="_blank" rel="noopener noreferrer">
-                          <Button size="sm" variant="ghost"><Download className="h-4 w-4" /></Button>
-                        </a>
-                      ) : <span className="text-muted-foreground text-xs">No file</span>}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className={status.style}>
-                        <status.icon className="h-3 w-3 mr-1" />{status.label}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Button size="sm" variant="ghost" className="text-destructive" onClick={() => deleteDoc(doc.id)}>
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+          <DocumentTable docs={filteredDocs} onEdit={handleEdit} onDelete={handleDelete} />
         </CardContent>
       </Card>
+
+      <DocumentForm
+        open={open}
+        onOpenChange={handleOpenChange}
+        form={form}
+        setForm={setForm}
+        file={file}
+        setFile={setFile}
+        onSubmit={handleSubmit}
+        uploading={uploading}
+        isEditing={!!editingId}
+      />
     </div>
   );
 };
