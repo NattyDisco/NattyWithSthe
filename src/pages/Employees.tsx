@@ -203,7 +203,7 @@ const Employees = () => {
           <CardContent className="flex items-center justify-between pt-6">
             <div>
               <p className="text-sm text-muted-foreground">Avg Salary</p>
-              <p className="text-2xl font-semibold">${averageSalary.toLocaleString(undefined, { maximumFractionDigits: 0 })}</p>
+              <p className="text-2xl font-semibold">M {averageSalary.toLocaleString(undefined, { maximumFractionDigits: 0 })}</p>
             </div>
             <Wallet className="h-5 w-5 text-muted-foreground" />
           </CardContent>
