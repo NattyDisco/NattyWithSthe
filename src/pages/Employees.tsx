@@ -258,7 +258,7 @@ const Employees = () => {
                     <TableCell>{emp.department || "—"}</TableCell>
                     <TableCell>{emp.position || "—"}</TableCell>
                     <TableCell>{emp.email}</TableCell>
-                    <TableCell>${emp.salary.toLocaleString()}</TableCell>
+                    <TableCell>M {emp.salary.toLocaleString()}</TableCell>
                     <TableCell className="space-x-1 text-right">
                       <Button variant="ghost" size="icon" onClick={() => openEdit(emp)} aria-label={`Edit ${emp.name}`}>
                         <Pencil className="h-4 w-4" />
