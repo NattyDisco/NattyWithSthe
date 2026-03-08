@@ -203,7 +203,7 @@ const Employees = () => {
           <CardContent className="flex items-center justify-between pt-6">
             <div>
               <p className="text-sm text-muted-foreground">Avg Salary</p>
-              <p className="text-2xl font-semibold">${averageSalary.toLocaleString(undefined, { maximumFractionDigits: 0 })}</p>
+              <p className="text-2xl font-semibold">M {averageSalary.toLocaleString(undefined, { maximumFractionDigits: 0 })}</p>
             </div>
             <Wallet className="h-5 w-5 text-muted-foreground" />
           </CardContent>
@@ -258,7 +258,7 @@ const Employees = () => {
                     <TableCell>{emp.department || "—"}</TableCell>
                     <TableCell>{emp.position || "—"}</TableCell>
                     <TableCell>{emp.email}</TableCell>
-                    <TableCell>${emp.salary.toLocaleString()}</TableCell>
+                    <TableCell>M {emp.salary.toLocaleString()}</TableCell>
                     <TableCell className="space-x-1 text-right">
                       <Button variant="ghost" size="icon" onClick={() => openEdit(emp)} aria-label={`Edit ${emp.name}`}>
                         <Pencil className="h-4 w-4" />
@@ -284,7 +284,7 @@ const Employees = () => {
             </TableBody>
           </Table>
           <div className="border-t px-4 py-3 text-sm text-muted-foreground">
-            Showing {filteredEmployees.length} of {employees.length} employees • Total Payroll: ${totalPayroll.toLocaleString()}
+            Showing {filteredEmployees.length} of {employees.length} employees • Total Payroll: M {totalPayroll.toLocaleString()}
           </div>
         </CardContent>
       </Card>
