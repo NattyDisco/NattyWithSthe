@@ -284,7 +284,7 @@ const Employees = () => {
             </TableBody>
           </Table>
           <div className="border-t px-4 py-3 text-sm text-muted-foreground">
-            Showing {filteredEmployees.length} of {employees.length} employees • Total Payroll: ${totalPayroll.toLocaleString()}
+            Showing {filteredEmployees.length} of {employees.length} employees • Total Payroll: M {totalPayroll.toLocaleString()}
           </div>
         </CardContent>
       </Card>
