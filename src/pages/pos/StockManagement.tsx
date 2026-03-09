@@ -116,8 +116,8 @@ const StockManagement = () => {
 
   const getStockBadge = (stock: number) => {
     if (stock === 0) return <Badge variant="destructive">Out of Stock</Badge>;
-    if (stock <= LOW_STOCK_THRESHOLD) return <Badge variant="outline" className="text-orange-600 border-orange-300">Low Stock</Badge>;
-    return <Badge variant="outline" className="text-green-600 border-green-300">In Stock</Badge>;
+    if (stock <= LOW_STOCK_THRESHOLD) return <Badge variant="outline" className="text-warning border-warning/30">Low Stock</Badge>;
+    return <Badge variant="outline" className="text-success border-success/30">In Stock</Badge>;
   };
 
   return (
