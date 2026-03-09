@@ -15,7 +15,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import {
-  Plus, Edit, Trash2, Package, AlertTriangle, ArrowUpDown, Search,
+  Plus, Edit, Trash2, Package, AlertTriangle, ArrowUpDown, Search, DollarSign,
 } from "lucide-react";
 
 const CUR = "M";
@@ -116,8 +116,8 @@ const StockManagement = () => {
 
   const getStockBadge = (stock: number) => {
     if (stock === 0) return <Badge variant="destructive">Out of Stock</Badge>;
-    if (stock <= LOW_STOCK_THRESHOLD) return <Badge variant="outline" className="text-orange-600 border-orange-300">Low Stock</Badge>;
-    return <Badge variant="outline" className="text-green-600 border-green-300">In Stock</Badge>;
+    if (stock <= LOW_STOCK_THRESHOLD) return <Badge variant="outline" className="text-warning border-warning/30">Low Stock</Badge>;
+    return <Badge variant="outline" className="text-success border-success/30">In Stock</Badge>;
   };
 
   return (
@@ -134,28 +134,30 @@ const StockManagement = () => {
 
       {/* Summary Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
+        <Card className="border-l-4 border-l-primary bg-primary/5">
           <CardContent className="p-4 text-center">
             <Package className="h-8 w-8 mx-auto text-primary mb-2" />
             <p className="text-xs text-muted-foreground">Total Products</p>
-            <p className="text-2xl font-bold">{products.length}</p>
+            <p className="text-2xl font-bold text-primary">{products.length}</p>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="border-l-4 border-l-success bg-success/5">
           <CardContent className="p-4 text-center">
+            <DollarSign className="h-8 w-8 mx-auto text-success mb-2" />
             <p className="text-xs text-muted-foreground">Inventory Value</p>
-            <p className="text-2xl font-bold">{CUR} {totalValue.toFixed(2)}</p>
+            <p className="text-2xl font-bold text-success">{CUR} {totalValue.toFixed(2)}</p>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="border-l-4 border-l-warning bg-warning/5">
           <CardContent className="p-4 text-center">
-            <AlertTriangle className="h-8 w-8 mx-auto text-orange-500 mb-2" />
+            <AlertTriangle className="h-8 w-8 mx-auto text-warning mb-2" />
             <p className="text-xs text-muted-foreground">Low Stock Items</p>
-            <p className="text-2xl font-bold">{lowStockCount}</p>
+            <p className="text-2xl font-bold text-warning">{lowStockCount}</p>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="border-l-4 border-l-destructive bg-destructive/5">
           <CardContent className="p-4 text-center">
+            <Package className="h-8 w-8 mx-auto text-destructive mb-2" />
             <p className="text-xs text-muted-foreground">Out of Stock</p>
             <p className="text-2xl font-bold text-destructive">{outOfStockCount}</p>
           </CardContent>
