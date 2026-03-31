@@ -154,7 +154,7 @@ const POS = () => {
         discount_total: discountTotal,
         tax: taxAmount,
         total,
-        payment_method: "Cash",
+        payment_method: paymentMethod,
         notes: null,
       })
       .select("id")
