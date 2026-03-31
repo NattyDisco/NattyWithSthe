@@ -4,6 +4,7 @@ import AttendanceReports from "@/components/reports/AttendanceReports";
 import DocumentReports from "@/components/reports/DocumentReports";
 import LeaveReports from "@/components/reports/LeaveReports";
 import TaskReports from "@/components/reports/TaskReports";
+import POSReports from "@/components/reports/POSReports";
 
 const Reports = () => {
   return (
@@ -14,12 +15,13 @@ const Reports = () => {
       </div>
 
       <Tabs defaultValue="employees" className="space-y-4">
-        <TabsList className="grid w-full grid-cols-5">
+        <TabsList className="grid w-full grid-cols-6">
           <TabsTrigger value="employees">Employees</TabsTrigger>
           <TabsTrigger value="attendance">Attendance</TabsTrigger>
           <TabsTrigger value="documents">Documents</TabsTrigger>
           <TabsTrigger value="leave">Leave</TabsTrigger>
           <TabsTrigger value="tasks">Tasks</TabsTrigger>
+          <TabsTrigger value="pos">POS Sales</TabsTrigger>
         </TabsList>
 
         <TabsContent value="employees"><EmployeeReports /></TabsContent>
@@ -27,6 +29,7 @@ const Reports = () => {
         <TabsContent value="documents"><DocumentReports /></TabsContent>
         <TabsContent value="leave"><LeaveReports /></TabsContent>
         <TabsContent value="tasks"><TaskReports /></TabsContent>
+        <TabsContent value="pos"><POSReports /></TabsContent>
       </Tabs>
     </div>
   );
