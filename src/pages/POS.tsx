@@ -320,8 +320,25 @@ const POS = () => {
                   <div className="flex justify-between"><span className="text-muted-foreground">Tax (15%)</span><span>{CUR} {taxAmount.toFixed(2)}</span></div>
                   <div className="flex justify-between font-bold text-base pt-1 border-t"><span>Total</span><span>{CUR} {total.toFixed(2)}</span></div>
                 </div>
+                <div className="space-y-1.5 pt-2">
+                  <Label className="text-xs text-muted-foreground">Payment Method</Label>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {(["Cash", "Card", "Mobile Money"] as const).map((m) => (
+                      <Button
+                        key={m}
+                        type="button"
+                        variant={paymentMethod === m ? "default" : "outline"}
+                        size="sm"
+                        className="text-xs"
+                        onClick={() => setPaymentMethod(m)}
+                      >
+                        {m}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
                 <Button className="w-full" onClick={checkout}>
-                  <ReceiptText className="h-4 w-4 mr-2" />Checkout
+                  <ReceiptText className="h-4 w-4 mr-2" />Checkout ({paymentMethod})
                 </Button>
                 <Button variant="outline" className="w-full" onClick={() => setCart([])}>
                   <Trash2 className="h-4 w-4 mr-2" />Clear Cart
