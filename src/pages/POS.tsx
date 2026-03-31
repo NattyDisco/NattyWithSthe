@@ -22,6 +22,7 @@ const TAX_RATE = 0.15;
 const CUR = "M"; // Lesotho Maloti
 
 const POS = () => {
+  const queryClient = useQueryClient();
   const [products, setProducts] = useState(initialProducts);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [search, setSearch] = useState("");
