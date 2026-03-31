@@ -27,6 +27,7 @@ const POS = () => {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [search, setSearch] = useState("");
   const [sales, setSales] = useState<Sale[]>([]);
+  const [paymentMethod, setPaymentMethod] = useState<"Cash" | "Card" | "Mobile Money">("Cash");
 
   // Product CRUD dialogs
   const [addOpen, setAddOpen] = useState(false);
