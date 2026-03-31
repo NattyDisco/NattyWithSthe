@@ -1,5 +1,8 @@
 import { useState, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "@/hooks/use-toast";
+import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -19,6 +22,7 @@ const TAX_RATE = 0.15;
 const CUR = "M"; // Lesotho Maloti
 
 const POS = () => {
+  const queryClient = useQueryClient();
   const [products, setProducts] = useState(initialProducts);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [search, setSearch] = useState("");
@@ -127,12 +131,64 @@ const POS = () => {
   const total = subtotal + taxAmount;
 
   // ---- Checkout ----
-  const checkout = () => {
+  const checkout = async () => {
     if (cart.length === 0) return;
+
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      toast({ title: "Error", description: "You must be logged in.", variant: "destructive" });
+      return;
+    }
+
+    const discountTotal = cart.reduce((s, c) => s + c.product.price * c.qty * (c.discount / 100), 0);
+    const saleNumber = `SALE-${Date.now()}`;
+
+    // Insert sale
+    const { data: saleRow, error: saleErr } = await supabase
+      .from("sales")
+      .insert({
+        user_id: user.id,
+        sale_number: saleNumber,
+        subtotal,
+        discount_total: discountTotal,
+        tax: taxAmount,
+        total,
+        payment_method: "Cash",
+        notes: null,
+      })
+      .select("id")
+      .single();
+
+    if (saleErr || !saleRow) {
+      toast({ title: "Checkout failed", description: saleErr?.message || "Unknown error", variant: "destructive" });
+      return;
+    }
+
+    // Insert sale items
+    const items = cart.map((c) => {
+      const lineTotal = c.product.price * c.qty;
+      const afterDiscount = lineTotal - lineTotal * (c.discount / 100);
+      return {
+        sale_id: saleRow.id,
+        product_name: c.product.name,
+        quantity: c.qty,
+        unit_price: c.product.price,
+        discount: c.discount,
+        total: afterDiscount,
+        product_id: null,
+      };
+    });
+
+    const { error: itemsErr } = await supabase.from("sale_items").insert(items);
+    if (itemsErr) {
+      toast({ title: "Error saving items", description: itemsErr.message, variant: "destructive" });
+    }
+
+    // Build local receipt
     const sale: Sale = {
       items: [...cart],
       subtotal,
-      discountTotal: cart.reduce((s, c) => s + c.product.price * c.qty * (c.discount / 100), 0),
+      discountTotal,
       tax: taxAmount,
       total,
       date: new Date().toLocaleString(),
@@ -147,6 +203,10 @@ const POS = () => {
     setCart([]);
     setCurrentReceipt(sale);
     setReceiptOpen(true);
+
+    // Invalidate sales query so reports/tracker refresh
+    queryClient.invalidateQueries({ queryKey: ["sales"] });
+    toast({ title: "Sale completed", description: `${saleNumber} saved successfully.` });
   };
 
   // ---- Print ----
