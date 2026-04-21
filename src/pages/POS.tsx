@@ -557,6 +557,9 @@ const POS = () => {
               <div className="text-center mb-3">
                 <p className="font-bold text-lg">HR System - POS</p>
                 <p className="text-xs text-muted-foreground">{currentReceipt.date}</p>
+                {currentReceipt.saleNumber && (
+                  <p className="text-xs text-muted-foreground">{currentReceipt.saleNumber}</p>
+                )}
               </div>
               <table className="w-full text-sm">
                 <thead>
@@ -590,6 +593,18 @@ const POS = () => {
                 <div className="flex justify-between"><span>Tax (15%)</span><span>{CUR} {currentReceipt.tax.toFixed(2)}</span></div>
                 <div className="flex justify-between font-bold text-base border-t border-dashed pt-1"><span>Total</span><span>{CUR} {currentReceipt.total.toFixed(2)}</span></div>
               </div>
+
+              {currentReceipt.vip && (
+                <div className="border-t border-dashed mt-3 pt-2 text-sm">
+                  <p className="font-semibold text-center mb-1">★ VIP Member ★</p>
+                  <div className="flex justify-between"><span>Name</span><span>{currentReceipt.vip.name}</span></div>
+                  <div className="flex justify-between"><span>VIP Number</span><span className="font-mono">{currentReceipt.vip.phone}</span></div>
+                  <div className="flex justify-between"><span>Points before</span><span>{currentReceipt.vip.pointsBefore}</span></div>
+                  <div className="flex justify-between text-success"><span>Points earned</span><span>+{currentReceipt.vip.pointsEarned}</span></div>
+                  <div className="flex justify-between font-bold border-t border-dashed pt-1 mt-1"><span>New balance</span><span>{currentReceipt.vip.pointsAfter} pts</span></div>
+                </div>
+              )}
+
               <p className="text-center text-xs text-muted-foreground mt-4">Thank you for your purchase!</p>
             </div>
           )}
