@@ -15,7 +15,7 @@ import {
   Plus, Minus, ShoppingCart, Trash2, Edit, Printer, Percent, ReceiptText, Calculator, Crown, X, Search,
 } from "lucide-react";
 import { lookupVipByPhone, VipCustomer } from "@/hooks/useVipCustomers";
-import { getPosSettings } from "@/lib/posSettings";
+import { getPosSettings, getExpiryStatus } from "@/lib/posSettings";
 
 interface CartItem { product: Product; qty: number; discount: number; }
 interface Sale { items: CartItem[]; subtotal: number; discountTotal: number; tax: number; total: number; date: string; }
