@@ -246,6 +246,16 @@ const POS = () => {
       tax: taxAmount,
       total,
       date: new Date().toLocaleString(),
+      saleNumber,
+      vip: vip
+        ? {
+            name: vip.name,
+            phone: vip.phone,
+            pointsBefore: vip.points,
+            pointsEarned,
+            pointsAfter: vip.points + pointsEarned,
+          }
+        : null,
     };
     setSales((prev) => [...prev, sale]);
     setProducts((prev) =>
