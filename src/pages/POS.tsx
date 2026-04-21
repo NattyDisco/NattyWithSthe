@@ -443,10 +443,10 @@ const POS = () => {
                         placeholder="VIP phone number"
                         value={vipPhoneInput}
                         onChange={(e) => setVipPhoneInput(e.target.value)}
-                        onKeyDown={(e) => e.key === "Enter" && lookupVip()}
+                        onKeyDown={(e) => e.key === "Enter" && handleManualLookup()}
                         className="h-8 text-xs"
                       />
-                      <Button size="sm" variant="outline" onClick={lookupVip} disabled={vipLoading} className="h-8">
+                      <Button size="sm" variant="outline" onClick={handleManualLookup} disabled={vipLoading} className="h-8">
                         <Search className="h-3 w-3" />
                       </Button>
                     </div>
