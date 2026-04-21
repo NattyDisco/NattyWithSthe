@@ -383,6 +383,41 @@ const POS = () => {
                     ))}
                   </div>
                 </div>
+
+                {/* VIP Section */}
+                <div className="space-y-1.5 pt-2 p-3 rounded-md bg-accent/10 border border-accent/30">
+                  <Label className="text-xs flex items-center gap-1">
+                    <Crown className="h-3 w-3 text-accent" /> VIP Customer
+                  </Label>
+                  {vip ? (
+                    <div className="flex items-center justify-between gap-2 bg-accent/20 rounded p-2">
+                      <div className="text-xs">
+                        <p className="font-semibold">{vip.name}</p>
+                        <p className="text-muted-foreground">{vip.phone} • {vip.points} pts</p>
+                        <p className="text-accent-foreground font-medium mt-0.5">
+                          + {Math.floor(total * getPosSettings().pointsPerCurrency)} pts this sale
+                        </p>
+                      </div>
+                      <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => { setVip(null); setVipPhoneInput(""); }}>
+                        <X className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="flex gap-1.5">
+                      <Input
+                        placeholder="VIP phone number"
+                        value={vipPhoneInput}
+                        onChange={(e) => setVipPhoneInput(e.target.value)}
+                        onKeyDown={(e) => e.key === "Enter" && lookupVip()}
+                        className="h-8 text-xs"
+                      />
+                      <Button size="sm" variant="outline" onClick={lookupVip} disabled={vipLoading} className="h-8">
+                        <Search className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  )}
+                </div>
+
                 <Button className="w-full" onClick={checkout}>
                   <ReceiptText className="h-4 w-4 mr-2" />Checkout ({paymentMethod})
                 </Button>
