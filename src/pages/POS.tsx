@@ -312,6 +312,12 @@ const POS = () => {
                     <span className="text-lg font-bold">{CUR} {p.price.toFixed(2)}</span>
                     <span className="text-xs text-muted-foreground">Stock: {p.stock}</span>
                   </div>
+                  {(() => {
+                    const status = getExpiryStatus(p.expiryDate, getPosSettings().expiryWarningDays);
+                    if (status === "expired") return <Badge variant="destructive" className="mt-2 text-[10px]">Expired</Badge>;
+                    if (status === "warning") return <Badge variant="outline" className="mt-2 text-[10px] text-warning border-warning/40">Expires soon</Badge>;
+                    return null;
+                  })()}
                   {/* Edit/Delete buttons */}
                   <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1" onClick={(e) => e.stopPropagation()}>
                     <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => openEdit(p)}>
