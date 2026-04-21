@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
@@ -18,7 +18,16 @@ import { lookupVipByPhone, VipCustomer } from "@/hooks/useVipCustomers";
 import { getPosSettings, getExpiryStatus } from "@/lib/posSettings";
 
 interface CartItem { product: Product; qty: number; discount: number; }
-interface Sale { items: CartItem[]; subtotal: number; discountTotal: number; tax: number; total: number; date: string; }
+interface Sale {
+  items: CartItem[];
+  subtotal: number;
+  discountTotal: number;
+  tax: number;
+  total: number;
+  date: string;
+  saleNumber?: string;
+  vip?: { name: string; phone: string; pointsBefore: number; pointsEarned: number; pointsAfter: number } | null;
+}
 
 const TAX_RATE = 0.15;
 const CUR = "M"; // Lesotho Maloti
@@ -36,18 +45,36 @@ const POS = () => {
   const [vipPhoneInput, setVipPhoneInput] = useState("");
   const [vipLoading, setVipLoading] = useState(false);
 
-  const lookupVip = async () => {
-    if (!vipPhoneInput.trim()) return;
+  const lookupVip = async (phoneArg?: string) => {
+    const phone = (phoneArg ?? vipPhoneInput).trim();
+    if (!phone) return null;
     setVipLoading(true);
-    const found = await lookupVipByPhone(vipPhoneInput);
+    const found = await lookupVipByPhone(phone);
     setVipLoading(false);
+    return found;
+  };
+
+  const handleManualLookup = async () => {
+    const found = await lookupVip();
     if (found) {
       setVip(found);
       toast({ title: "VIP attached", description: `${found.name} • ${found.points} pts` });
-    } else {
+    } else if (vipPhoneInput.trim()) {
       toast({ title: "Not a VIP", description: "Phone not found. Register in Settings.", variant: "destructive" });
     }
   };
+
+  // Auto-lookup as the user types (debounced) so VIP info appears live
+  useEffect(() => {
+    if (vip) return; // already attached
+    const phone = vipPhoneInput.trim();
+    if (phone.length < 3) return;
+    const t = setTimeout(async () => {
+      const found = await lookupVipByPhone(phone);
+      if (found) setVip(found);
+    }, 400);
+    return () => clearTimeout(t);
+  }, [vipPhoneInput, vip]);
 
   // Product CRUD dialogs
   const [addOpen, setAddOpen] = useState(false);
