@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
@@ -18,7 +18,16 @@ import { lookupVipByPhone, VipCustomer } from "@/hooks/useVipCustomers";
 import { getPosSettings, getExpiryStatus } from "@/lib/posSettings";
 
 interface CartItem { product: Product; qty: number; discount: number; }
-interface Sale { items: CartItem[]; subtotal: number; discountTotal: number; tax: number; total: number; date: string; }
+interface Sale {
+  items: CartItem[];
+  subtotal: number;
+  discountTotal: number;
+  tax: number;
+  total: number;
+  date: string;
+  saleNumber?: string;
+  vip?: { name: string; phone: string; pointsBefore: number; pointsEarned: number; pointsAfter: number } | null;
+}
 
 const TAX_RATE = 0.15;
 const CUR = "M"; // Lesotho Maloti
@@ -36,18 +45,36 @@ const POS = () => {
   const [vipPhoneInput, setVipPhoneInput] = useState("");
   const [vipLoading, setVipLoading] = useState(false);
 
-  const lookupVip = async () => {
-    if (!vipPhoneInput.trim()) return;
+  const lookupVip = async (phoneArg?: string) => {
+    const phone = (phoneArg ?? vipPhoneInput).trim();
+    if (!phone) return null;
     setVipLoading(true);
-    const found = await lookupVipByPhone(vipPhoneInput);
+    const found = await lookupVipByPhone(phone);
     setVipLoading(false);
+    return found;
+  };
+
+  const handleManualLookup = async () => {
+    const found = await lookupVip();
     if (found) {
       setVip(found);
       toast({ title: "VIP attached", description: `${found.name} • ${found.points} pts` });
-    } else {
+    } else if (vipPhoneInput.trim()) {
       toast({ title: "Not a VIP", description: "Phone not found. Register in Settings.", variant: "destructive" });
     }
   };
+
+  // Auto-lookup as the user types (debounced) so VIP info appears live
+  useEffect(() => {
+    if (vip) return; // already attached
+    const phone = vipPhoneInput.trim();
+    if (phone.length < 3) return;
+    const t = setTimeout(async () => {
+      const found = await lookupVipByPhone(phone);
+      if (found) setVip(found);
+    }, 400);
+    return () => clearTimeout(t);
+  }, [vipPhoneInput, vip]);
 
   // Product CRUD dialogs
   const [addOpen, setAddOpen] = useState(false);
@@ -219,6 +246,16 @@ const POS = () => {
       tax: taxAmount,
       total,
       date: new Date().toLocaleString(),
+      saleNumber,
+      vip: vip
+        ? {
+            name: vip.name,
+            phone: vip.phone,
+            pointsBefore: vip.points,
+            pointsEarned,
+            pointsAfter: vip.points + pointsEarned,
+          }
+        : null,
     };
     setSales((prev) => [...prev, sale]);
     setProducts((prev) =>
@@ -416,10 +453,10 @@ const POS = () => {
                         placeholder="VIP phone number"
                         value={vipPhoneInput}
                         onChange={(e) => setVipPhoneInput(e.target.value)}
-                        onKeyDown={(e) => e.key === "Enter" && lookupVip()}
+                        onKeyDown={(e) => e.key === "Enter" && handleManualLookup()}
                         className="h-8 text-xs"
                       />
-                      <Button size="sm" variant="outline" onClick={lookupVip} disabled={vipLoading} className="h-8">
+                      <Button size="sm" variant="outline" onClick={handleManualLookup} disabled={vipLoading} className="h-8">
                         <Search className="h-3 w-3" />
                       </Button>
                     </div>
@@ -520,6 +557,9 @@ const POS = () => {
               <div className="text-center mb-3">
                 <p className="font-bold text-lg">HR System - POS</p>
                 <p className="text-xs text-muted-foreground">{currentReceipt.date}</p>
+                {currentReceipt.saleNumber && (
+                  <p className="text-xs text-muted-foreground">{currentReceipt.saleNumber}</p>
+                )}
               </div>
               <table className="w-full text-sm">
                 <thead>
@@ -553,6 +593,18 @@ const POS = () => {
                 <div className="flex justify-between"><span>Tax (15%)</span><span>{CUR} {currentReceipt.tax.toFixed(2)}</span></div>
                 <div className="flex justify-between font-bold text-base border-t border-dashed pt-1"><span>Total</span><span>{CUR} {currentReceipt.total.toFixed(2)}</span></div>
               </div>
+
+              {currentReceipt.vip && (
+                <div className="border-t border-dashed mt-3 pt-2 text-sm">
+                  <p className="font-semibold text-center mb-1">★ VIP Member ★</p>
+                  <div className="flex justify-between"><span>Name</span><span>{currentReceipt.vip.name}</span></div>
+                  <div className="flex justify-between"><span>VIP Number</span><span className="font-mono">{currentReceipt.vip.phone}</span></div>
+                  <div className="flex justify-between"><span>Points before</span><span>{currentReceipt.vip.pointsBefore}</span></div>
+                  <div className="flex justify-between text-success"><span>Points earned</span><span>+{currentReceipt.vip.pointsEarned}</span></div>
+                  <div className="flex justify-between font-bold border-t border-dashed pt-1 mt-1"><span>New balance</span><span>{currentReceipt.vip.pointsAfter} pts</span></div>
+                </div>
+              )}
+
               <p className="text-center text-xs text-muted-foreground mt-4">Thank you for your purchase!</p>
             </div>
           )}
