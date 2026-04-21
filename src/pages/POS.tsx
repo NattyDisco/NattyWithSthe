@@ -93,7 +93,7 @@ const POS = () => {
 
   const openEdit = (p: Product) => {
     setEditProduct(p);
-    setForm({ name: p.name, price: String(p.price), stock: String(p.stock), category: p.category, sku: p.sku });
+    setForm({ name: p.name, price: String(p.price), stock: String(p.stock), category: p.category, sku: p.sku, manufacturingDate: p.manufacturingDate || "", expiryDate: p.expiryDate || "" });
     setEditOpen(true);
   };
 
