@@ -169,6 +169,32 @@ const StockManagement = () => {
         </Card>
       </div>
 
+      {/* Expiry Notification Banner */}
+      {(expired.length > 0 || expiringSoon.length > 0) && (
+        <Card className="border-l-4 border-l-warning bg-warning/5">
+          <CardContent className="p-4 flex items-start gap-3">
+            <Bell className="h-5 w-5 text-warning shrink-0 mt-0.5" />
+            <div className="flex-1 space-y-1.5">
+              <div className="flex items-center gap-2 flex-wrap">
+                <p className="font-semibold text-sm">Stock Expiry Alerts</p>
+                {expired.length > 0 && <Badge variant="destructive">{expired.length} expired</Badge>}
+                {expiringSoon.length > 0 && <Badge variant="outline" className="text-warning border-warning/40">{expiringSoon.length} expiring within {warnDays} days</Badge>}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {[...expired, ...expiringSoon].slice(0, 8).map((p) => (
+                  <Badge key={p.id} variant="outline" className="text-[10px]">
+                    {p.name} • {p.expiryDate}
+                  </Badge>
+                ))}
+                {(expired.length + expiringSoon.length) > 8 && (
+                  <span className="text-xs text-muted-foreground">+{(expired.length + expiringSoon.length) - 8} more</span>
+                )}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Filters */}
       <div className="flex flex-wrap gap-3">
         <div className="relative flex-1 min-w-[200px]">
