@@ -15,8 +15,9 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import {
-  Plus, Edit, Trash2, Package, AlertTriangle, ArrowUpDown, Search, DollarSign,
+  Plus, Edit, Trash2, Package, AlertTriangle, ArrowUpDown, Search, DollarSign, CalendarClock, Bell,
 } from "lucide-react";
+import { getPosSettings, getExpiryStatus, daysUntilExpiry } from "@/lib/posSettings";
 
 const CUR = "M";
 const LOW_STOCK_THRESHOLD = 10;
@@ -69,6 +70,10 @@ const StockManagement = () => {
   const totalValue = products.reduce((s, p) => s + p.price * p.stock, 0);
   const lowStockCount = products.filter((p) => p.stock <= LOW_STOCK_THRESHOLD && p.stock > 0).length;
   const outOfStockCount = products.filter((p) => p.stock === 0).length;
+
+  const warnDays = getPosSettings().expiryWarningDays;
+  const expiringSoon = products.filter((p) => getExpiryStatus(p.expiryDate, warnDays) === "warning");
+  const expired = products.filter((p) => getExpiryStatus(p.expiryDate, warnDays) === "expired");
 
   const openAdjust = (p: Product) => {
     setAdjustProduct(p);
