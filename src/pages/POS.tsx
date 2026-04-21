@@ -104,7 +104,7 @@ const POS = () => {
     setProducts((prev) =>
       prev.map((p) =>
         p.id === editProduct.id
-          ? { ...p, name: form.name || p.name, price: parseFloat(form.price) || p.price, stock: parseInt(form.stock) ?? p.stock, category: form.category || p.category, sku: form.sku || p.sku }
+          ? { ...p, name: form.name || p.name, price: parseFloat(form.price) || p.price, stock: parseInt(form.stock) ?? p.stock, category: form.category || p.category, sku: form.sku || p.sku, manufacturingDate: form.manufacturingDate || undefined, expiryDate: form.expiryDate || undefined }
           : p
       )
     );
