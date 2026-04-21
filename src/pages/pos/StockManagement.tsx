@@ -15,8 +15,9 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import {
-  Plus, Edit, Trash2, Package, AlertTriangle, ArrowUpDown, Search, DollarSign,
+  Plus, Edit, Trash2, Package, AlertTriangle, ArrowUpDown, Search, DollarSign, CalendarClock, Bell,
 } from "lucide-react";
+import { getPosSettings, getExpiryStatus, daysUntilExpiry } from "@/lib/posSettings";
 
 const CUR = "M";
 const LOW_STOCK_THRESHOLD = 10;
@@ -69,6 +70,10 @@ const StockManagement = () => {
   const totalValue = products.reduce((s, p) => s + p.price * p.stock, 0);
   const lowStockCount = products.filter((p) => p.stock <= LOW_STOCK_THRESHOLD && p.stock > 0).length;
   const outOfStockCount = products.filter((p) => p.stock === 0).length;
+
+  const warnDays = getPosSettings().expiryWarningDays;
+  const expiringSoon = products.filter((p) => getExpiryStatus(p.expiryDate, warnDays) === "warning");
+  const expired = products.filter((p) => getExpiryStatus(p.expiryDate, warnDays) === "expired");
 
   const openAdjust = (p: Product) => {
     setAdjustProduct(p);
@@ -164,6 +169,32 @@ const StockManagement = () => {
         </Card>
       </div>
 
+      {/* Expiry Notification Banner */}
+      {(expired.length > 0 || expiringSoon.length > 0) && (
+        <Card className="border-l-4 border-l-warning bg-warning/5">
+          <CardContent className="p-4 flex items-start gap-3">
+            <Bell className="h-5 w-5 text-warning shrink-0 mt-0.5" />
+            <div className="flex-1 space-y-1.5">
+              <div className="flex items-center gap-2 flex-wrap">
+                <p className="font-semibold text-sm">Stock Expiry Alerts</p>
+                {expired.length > 0 && <Badge variant="destructive">{expired.length} expired</Badge>}
+                {expiringSoon.length > 0 && <Badge variant="outline" className="text-warning border-warning/40">{expiringSoon.length} expiring within {warnDays} days</Badge>}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {[...expired, ...expiringSoon].slice(0, 8).map((p) => (
+                  <Badge key={p.id} variant="outline" className="text-[10px]">
+                    {p.name} • {p.expiryDate}
+                  </Badge>
+                ))}
+                {(expired.length + expiringSoon.length) > 8 && (
+                  <span className="text-xs text-muted-foreground">+{(expired.length + expiringSoon.length) - 8} more</span>
+                )}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Filters */}
       <div className="flex flex-wrap gap-3">
         <div className="relative flex-1 min-w-[200px]">
@@ -207,28 +238,44 @@ const StockManagement = () => {
                 </TableHead>
                 <TableHead className="text-right">Value</TableHead>
                 <TableHead>Status</TableHead>
+                <TableHead><CalendarClock className="h-3.5 w-3.5 inline mr-1" />Expiry</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filtered.map((p) => (
-                <TableRow key={p.id}>
-                  <TableCell className="font-medium">{p.name}</TableCell>
-                  <TableCell className="text-muted-foreground">{p.sku}</TableCell>
-                  <TableCell>{p.category}</TableCell>
-                  <TableCell className="text-right">{CUR} {p.price.toFixed(2)}</TableCell>
-                  <TableCell className="text-right font-semibold">{p.stock}</TableCell>
-                  <TableCell className="text-right">{CUR} {(p.price * p.stock).toFixed(2)}</TableCell>
-                  <TableCell>{getStockBadge(p.stock)}</TableCell>
-                  <TableCell className="text-right">
-                    <Button variant="ghost" size="sm" onClick={() => openAdjust(p)}>
-                      <Edit className="h-3 w-3 mr-1" /> Adjust
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
+              {filtered.map((p) => {
+                const exStatus = getExpiryStatus(p.expiryDate, warnDays);
+                return (
+                  <TableRow key={p.id}>
+                    <TableCell className="font-medium">{p.name}</TableCell>
+                    <TableCell className="text-muted-foreground">{p.sku}</TableCell>
+                    <TableCell>{p.category}</TableCell>
+                    <TableCell className="text-right">{CUR} {p.price.toFixed(2)}</TableCell>
+                    <TableCell className="text-right font-semibold">{p.stock}</TableCell>
+                    <TableCell className="text-right">{CUR} {(p.price * p.stock).toFixed(2)}</TableCell>
+                    <TableCell>{getStockBadge(p.stock)}</TableCell>
+                    <TableCell>
+                      {p.expiryDate ? (
+                        <div className="text-xs">
+                          <div>{p.expiryDate}</div>
+                          {exStatus === "expired" && <Badge variant="destructive" className="text-[10px] mt-0.5">Expired</Badge>}
+                          {exStatus === "warning" && <Badge variant="outline" className="text-[10px] mt-0.5 text-warning border-warning/40">{daysUntilExpiry(p.expiryDate)}d left</Badge>}
+                          {exStatus === "ok" && <span className="text-muted-foreground text-[10px]">{daysUntilExpiry(p.expiryDate)}d</span>}
+                        </div>
+                      ) : (
+                        <span className="text-muted-foreground text-xs">—</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button variant="ghost" size="sm" onClick={() => openAdjust(p)}>
+                        <Edit className="h-3 w-3 mr-1" /> Adjust
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
               {filtered.length === 0 && (
-                <TableRow><TableCell colSpan={8} className="text-center py-8 text-muted-foreground">No products found.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={9} className="text-center py-8 text-muted-foreground">No products found.</TableCell></TableRow>
               )}
             </TableBody>
           </Table>

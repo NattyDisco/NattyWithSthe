@@ -12,8 +12,10 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from "@/components/ui/dialog";
 import {
-  Plus, Minus, ShoppingCart, Trash2, Edit, Printer, Percent, ReceiptText, Calculator,
+  Plus, Minus, ShoppingCart, Trash2, Edit, Printer, Percent, ReceiptText, Calculator, Crown, X, Search,
 } from "lucide-react";
+import { lookupVipByPhone, VipCustomer } from "@/hooks/useVipCustomers";
+import { getPosSettings, getExpiryStatus } from "@/lib/posSettings";
 
 interface CartItem { product: Product; qty: number; discount: number; }
 interface Sale { items: CartItem[]; subtotal: number; discountTotal: number; tax: number; total: number; date: string; }
@@ -29,11 +31,29 @@ const POS = () => {
   const [sales, setSales] = useState<Sale[]>([]);
   const [paymentMethod, setPaymentMethod] = useState<"Cash" | "Card" | "Mobile Money">("Cash");
 
+  // VIP customer attached to this sale
+  const [vip, setVip] = useState<VipCustomer | null>(null);
+  const [vipPhoneInput, setVipPhoneInput] = useState("");
+  const [vipLoading, setVipLoading] = useState(false);
+
+  const lookupVip = async () => {
+    if (!vipPhoneInput.trim()) return;
+    setVipLoading(true);
+    const found = await lookupVipByPhone(vipPhoneInput);
+    setVipLoading(false);
+    if (found) {
+      setVip(found);
+      toast({ title: "VIP attached", description: `${found.name} • ${found.points} pts` });
+    } else {
+      toast({ title: "Not a VIP", description: "Phone not found. Register in Settings.", variant: "destructive" });
+    }
+  };
+
   // Product CRUD dialogs
   const [addOpen, setAddOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [editProduct, setEditProduct] = useState<Product | null>(null);
-  const [form, setForm] = useState({ name: "", price: "", stock: "", category: "", sku: "" });
+  const [form, setForm] = useState({ name: "", price: "", stock: "", category: "", sku: "", manufacturingDate: "", expiryDate: "" });
 
   // Cart discount dialog
   const [discountOpen, setDiscountOpen] = useState(false);
@@ -54,7 +74,7 @@ const POS = () => {
   );
 
   // ---- Product CRUD ----
-  const resetForm = () => setForm({ name: "", price: "", stock: "", category: "", sku: "" });
+  const resetForm = () => setForm({ name: "", price: "", stock: "", category: "", sku: "", manufacturingDate: "", expiryDate: "" });
 
   const handleAddProduct = () => {
     if (!form.name || !form.price) return;
@@ -65,6 +85,8 @@ const POS = () => {
       stock: parseInt(form.stock) || 0,
       category: form.category || "General",
       sku: form.sku || `SKU-${Date.now()}`,
+      manufacturingDate: form.manufacturingDate || undefined,
+      expiryDate: form.expiryDate || undefined,
     };
     setProducts((prev) => [...prev, newP]);
     resetForm();
@@ -73,7 +95,7 @@ const POS = () => {
 
   const openEdit = (p: Product) => {
     setEditProduct(p);
-    setForm({ name: p.name, price: String(p.price), stock: String(p.stock), category: p.category, sku: p.sku });
+    setForm({ name: p.name, price: String(p.price), stock: String(p.stock), category: p.category, sku: p.sku, manufacturingDate: p.manufacturingDate || "", expiryDate: p.expiryDate || "" });
     setEditOpen(true);
   };
 
@@ -82,7 +104,7 @@ const POS = () => {
     setProducts((prev) =>
       prev.map((p) =>
         p.id === editProduct.id
-          ? { ...p, name: form.name || p.name, price: parseFloat(form.price) || p.price, stock: parseInt(form.stock) ?? p.stock, category: form.category || p.category, sku: form.sku || p.sku }
+          ? { ...p, name: form.name || p.name, price: parseFloat(form.price) || p.price, stock: parseInt(form.stock) ?? p.stock, category: form.category || p.category, sku: form.sku || p.sku, manufacturingDate: form.manufacturingDate || undefined, expiryDate: form.expiryDate || undefined }
           : p
       )
     );
@@ -143,6 +165,8 @@ const POS = () => {
 
     const discountTotal = cart.reduce((s, c) => s + c.product.price * c.qty * (c.discount / 100), 0);
     const saleNumber = `SALE-${Date.now()}`;
+    const settings = getPosSettings();
+    const pointsEarned = vip ? Math.floor(total * settings.pointsPerCurrency) : 0;
 
     // Insert sale
     const { data: saleRow, error: saleErr } = await supabase
@@ -155,7 +179,9 @@ const POS = () => {
         tax: taxAmount,
         total,
         payment_method: paymentMethod,
-        notes: null,
+        notes: vip ? `VIP: ${vip.name} (${vip.phone})` : null,
+        vip_customer_id: vip?.id ?? null,
+        points_earned: pointsEarned,
       })
       .select("id")
       .single();
@@ -204,6 +230,28 @@ const POS = () => {
     setCart([]);
     setCurrentReceipt(sale);
     setReceiptOpen(true);
+
+    // Award VIP points
+    if (vip && pointsEarned > 0) {
+      const newPoints = vip.points + pointsEarned;
+      const newTotal = vip.total_spent + total;
+      await supabase
+        .from("vip_customers")
+        .update({ points: newPoints, total_spent: newTotal })
+        .eq("id", vip.id);
+      await supabase.from("vip_transactions").insert({
+        user_id: user.id,
+        vip_customer_id: vip.id,
+        sale_id: saleRow.id,
+        points_change: pointsEarned,
+        amount: total,
+        type: "earn",
+      });
+      queryClient.invalidateQueries({ queryKey: ["vip_customers"] });
+      toast({ title: `+${pointsEarned} VIP points`, description: `${vip.name} now has ${newPoints} pts.` });
+    }
+    setVip(null);
+    setVipPhoneInput("");
 
     // Invalidate sales query so reports/tracker refresh
     queryClient.invalidateQueries({ queryKey: ["sales"] });
@@ -264,6 +312,12 @@ const POS = () => {
                     <span className="text-lg font-bold">{CUR} {p.price.toFixed(2)}</span>
                     <span className="text-xs text-muted-foreground">Stock: {p.stock}</span>
                   </div>
+                  {(() => {
+                    const status = getExpiryStatus(p.expiryDate, getPosSettings().expiryWarningDays);
+                    if (status === "expired") return <Badge variant="destructive" className="mt-2 text-[10px]">Expired</Badge>;
+                    if (status === "warning") return <Badge variant="outline" className="mt-2 text-[10px] text-warning border-warning/40">Expires soon</Badge>;
+                    return null;
+                  })()}
                   {/* Edit/Delete buttons */}
                   <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1" onClick={(e) => e.stopPropagation()}>
                     <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => openEdit(p)}>
@@ -337,6 +391,41 @@ const POS = () => {
                     ))}
                   </div>
                 </div>
+
+                {/* VIP Section */}
+                <div className="space-y-1.5 pt-2 p-3 rounded-md bg-accent/10 border border-accent/30">
+                  <Label className="text-xs flex items-center gap-1">
+                    <Crown className="h-3 w-3 text-accent" /> VIP Customer
+                  </Label>
+                  {vip ? (
+                    <div className="flex items-center justify-between gap-2 bg-accent/20 rounded p-2">
+                      <div className="text-xs">
+                        <p className="font-semibold">{vip.name}</p>
+                        <p className="text-muted-foreground">{vip.phone} • {vip.points} pts</p>
+                        <p className="text-accent-foreground font-medium mt-0.5">
+                          + {Math.floor(total * getPosSettings().pointsPerCurrency)} pts this sale
+                        </p>
+                      </div>
+                      <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => { setVip(null); setVipPhoneInput(""); }}>
+                        <X className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="flex gap-1.5">
+                      <Input
+                        placeholder="VIP phone number"
+                        value={vipPhoneInput}
+                        onChange={(e) => setVipPhoneInput(e.target.value)}
+                        onKeyDown={(e) => e.key === "Enter" && lookupVip()}
+                        className="h-8 text-xs"
+                      />
+                      <Button size="sm" variant="outline" onClick={lookupVip} disabled={vipLoading} className="h-8">
+                        <Search className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  )}
+                </div>
+
                 <Button className="w-full" onClick={checkout}>
                   <ReceiptText className="h-4 w-4 mr-2" />Checkout ({paymentMethod})
                 </Button>
@@ -366,6 +455,10 @@ const POS = () => {
               <div className="space-y-1"><Label>Category</Label><Input value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} /></div>
               <div className="space-y-1"><Label>SKU</Label><Input value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} /></div>
             </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1"><Label>Manufacturing Date</Label><Input type="date" value={form.manufacturingDate} onChange={(e) => setForm({ ...form, manufacturingDate: e.target.value })} /></div>
+              <div className="space-y-1"><Label>Expiry Date</Label><Input type="date" value={form.expiryDate} onChange={(e) => setForm({ ...form, expiryDate: e.target.value })} /></div>
+            </div>
           </div>
           <DialogFooter><Button onClick={handleAddProduct}>Add Product</Button></DialogFooter>
         </DialogContent>
@@ -387,6 +480,10 @@ const POS = () => {
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1"><Label>Category</Label><Input value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} /></div>
               <div className="space-y-1"><Label>SKU</Label><Input value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} /></div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1"><Label>Manufacturing Date</Label><Input type="date" value={form.manufacturingDate} onChange={(e) => setForm({ ...form, manufacturingDate: e.target.value })} /></div>
+              <div className="space-y-1"><Label>Expiry Date</Label><Input type="date" value={form.expiryDate} onChange={(e) => setForm({ ...form, expiryDate: e.target.value })} /></div>
             </div>
           </div>
           <DialogFooter>

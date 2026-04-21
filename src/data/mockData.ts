@@ -34,6 +34,8 @@ export interface Product {
   stock: number;
   category: string;
   sku: string;
+  manufacturingDate?: string;
+  expiryDate?: string;
 }
 
 export const initialProducts: Product[] = [

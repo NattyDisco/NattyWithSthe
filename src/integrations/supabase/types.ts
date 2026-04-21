@@ -199,7 +199,9 @@ export type Database = {
         Row: {
           category: string
           created_at: string
+          expiry_date: string | null
           id: string
+          manufacturing_date: string | null
           name: string
           price: number
           sku: string
@@ -209,7 +211,9 @@ export type Database = {
         Insert: {
           category?: string
           created_at?: string
+          expiry_date?: string | null
           id?: string
+          manufacturing_date?: string | null
           name: string
           price?: number
           sku?: string
@@ -219,7 +223,9 @@ export type Database = {
         Update: {
           category?: string
           created_at?: string
+          expiry_date?: string | null
           id?: string
+          manufacturing_date?: string | null
           name?: string
           price?: number
           sku?: string
@@ -313,12 +319,14 @@ export type Database = {
           id: string
           notes: string | null
           payment_method: string
+          points_earned: number
           sale_date: string
           sale_number: string
           subtotal: number
           tax: number
           total: number
           user_id: string
+          vip_customer_id: string | null
         }
         Insert: {
           created_at?: string
@@ -326,12 +334,14 @@ export type Database = {
           id?: string
           notes?: string | null
           payment_method?: string
+          points_earned?: number
           sale_date?: string
           sale_number?: string
           subtotal?: number
           tax?: number
           total?: number
           user_id: string
+          vip_customer_id?: string | null
         }
         Update: {
           created_at?: string
@@ -339,14 +349,24 @@ export type Database = {
           id?: string
           notes?: string | null
           payment_method?: string
+          points_earned?: number
           sale_date?: string
           sale_number?: string
           subtotal?: number
           tax?: number
           total?: number
           user_id?: string
+          vip_customer_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "sales_vip_customer_id_fkey"
+            columns: ["vip_customer_id"]
+            isOneToOne: false
+            referencedRelation: "vip_customers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       tasks: {
         Row: {
@@ -386,6 +406,93 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      vip_customers: {
+        Row: {
+          created_at: string
+          email: string | null
+          id: string
+          name: string
+          notes: string | null
+          phone: string
+          points: number
+          total_spent: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          name: string
+          notes?: string | null
+          phone: string
+          points?: number
+          total_spent?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          name?: string
+          notes?: string | null
+          phone?: string
+          points?: number
+          total_spent?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      vip_transactions: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          points_change: number
+          sale_id: string | null
+          type: string
+          user_id: string
+          vip_customer_id: string
+        }
+        Insert: {
+          amount?: number
+          created_at?: string
+          id?: string
+          points_change: number
+          sale_id?: string | null
+          type?: string
+          user_id: string
+          vip_customer_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          points_change?: number
+          sale_id?: string | null
+          type?: string
+          user_id?: string
+          vip_customer_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vip_transactions_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vip_transactions_vip_customer_id_fkey"
+            columns: ["vip_customer_id"]
+            isOneToOne: false
+            referencedRelation: "vip_customers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
