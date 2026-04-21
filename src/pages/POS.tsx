@@ -53,7 +53,7 @@ const POS = () => {
   const [addOpen, setAddOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [editProduct, setEditProduct] = useState<Product | null>(null);
-  const [form, setForm] = useState({ name: "", price: "", stock: "", category: "", sku: "" });
+  const [form, setForm] = useState({ name: "", price: "", stock: "", category: "", sku: "", manufacturingDate: "", expiryDate: "" });
 
   // Cart discount dialog
   const [discountOpen, setDiscountOpen] = useState(false);
@@ -74,7 +74,7 @@ const POS = () => {
   );
 
   // ---- Product CRUD ----
-  const resetForm = () => setForm({ name: "", price: "", stock: "", category: "", sku: "" });
+  const resetForm = () => setForm({ name: "", price: "", stock: "", category: "", sku: "", manufacturingDate: "", expiryDate: "" });
 
   const handleAddProduct = () => {
     if (!form.name || !form.price) return;
