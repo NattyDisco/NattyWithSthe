@@ -1,13 +1,17 @@
 import { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { initialProducts, Product } from "@/data/mockData";
+import { useProducts, Product, ProductInput } from "@/hooks/useProducts";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
@@ -15,7 +19,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import {
-  Plus, Edit, Trash2, Package, AlertTriangle, ArrowUpDown, Search, DollarSign, CalendarClock, Bell,
+  Plus, Edit, Trash2, Package, AlertTriangle, ArrowUpDown, Search, DollarSign, CalendarClock, Bell, Tag,
 } from "lucide-react";
 import { getPosSettings, getExpiryStatus, daysUntilExpiry } from "@/lib/posSettings";
 
@@ -34,14 +38,35 @@ interface StockAdjustment {
   newStock: number;
 }
 
+const emptyForm: ProductInput = {
+  name: "", price: 0, stock: 0, category: "", sku: "",
+  manufacturingDate: "", expiryDate: "",
+};
+
 const StockManagement = () => {
-  const [products, setProducts] = useState<Product[]>(initialProducts);
+  const { products, loading, addProduct, updateProduct, deleteProduct, setStock } = useProducts();
+
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [stockFilter, setStockFilter] = useState("all");
   const [sortBy, setSortBy] = useState<"name" | "stock" | "price">("name");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
 
+  // Add/Edit product dialog
+  const [productDialogOpen, setProductDialogOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [form, setForm] = useState<ProductInput>(emptyForm);
+  const [saving, setSaving] = useState(false);
+
+  // Quick price edit
+  const [priceDialogOpen, setPriceDialogOpen] = useState(false);
+  const [priceTarget, setPriceTarget] = useState<Product | null>(null);
+  const [newPrice, setNewPrice] = useState("");
+
+  // Delete confirmation
+  const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
+
+  // Stock adjust
   const [adjustOpen, setAdjustOpen] = useState(false);
   const [adjustProduct, setAdjustProduct] = useState<Product | null>(null);
   const [adjustForm, setAdjustForm] = useState({ type: "in" as "in" | "out" | "adjustment", quantity: "", reason: "" });
@@ -49,7 +74,7 @@ const StockManagement = () => {
   const [history, setHistory] = useState<StockAdjustment[]>([]);
   const [historyOpen, setHistoryOpen] = useState(false);
 
-  const categories = [...new Set(products.map((p) => p.category))];
+  const categories = [...new Set(products.map((p) => p.category).filter(Boolean))];
 
   const filtered = products
     .filter((p) => p.name.toLowerCase().includes(search.toLowerCase()) || p.sku.toLowerCase().includes(search.toLowerCase()))
@@ -75,13 +100,67 @@ const StockManagement = () => {
   const expiringSoon = products.filter((p) => getExpiryStatus(p.expiryDate, warnDays) === "warning");
   const expired = products.filter((p) => getExpiryStatus(p.expiryDate, warnDays) === "expired");
 
+  const openAdd = () => {
+    setEditingProduct(null);
+    setForm(emptyForm);
+    setProductDialogOpen(true);
+  };
+
+  const openEdit = (p: Product) => {
+    setEditingProduct(p);
+    setForm({
+      name: p.name,
+      price: p.price,
+      stock: p.stock,
+      category: p.category,
+      sku: p.sku,
+      manufacturingDate: p.manufacturingDate ?? "",
+      expiryDate: p.expiryDate ?? "",
+    });
+    setProductDialogOpen(true);
+  };
+
+  const handleSaveProduct = async () => {
+    if (!form.name.trim()) return;
+    setSaving(true);
+    const result = editingProduct
+      ? await updateProduct(editingProduct.id, form)
+      : await addProduct(form);
+    setSaving(false);
+    if (result) {
+      setProductDialogOpen(false);
+      setEditingProduct(null);
+      setForm(emptyForm);
+    }
+  };
+
+  const openPriceEdit = (p: Product) => {
+    setPriceTarget(p);
+    setNewPrice(String(p.price));
+    setPriceDialogOpen(true);
+  };
+
+  const handleSavePrice = async () => {
+    if (!priceTarget) return;
+    const value = parseFloat(newPrice);
+    if (isNaN(value) || value < 0) return;
+    const ok = await updateProduct(priceTarget.id, { price: value });
+    if (ok) setPriceDialogOpen(false);
+  };
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    const ok = await deleteProduct(deleteTarget.id);
+    if (ok) setDeleteTarget(null);
+  };
+
   const openAdjust = (p: Product) => {
     setAdjustProduct(p);
     setAdjustForm({ type: "in", quantity: "", reason: "" });
     setAdjustOpen(true);
   };
 
-  const handleAdjust = () => {
+  const handleAdjust = async () => {
     if (!adjustProduct || !adjustForm.quantity) return;
     const qty = parseInt(adjustForm.quantity);
     if (isNaN(qty) || qty <= 0) return;
@@ -92,9 +171,8 @@ const StockManagement = () => {
     else if (adjustForm.type === "out") newStock = Math.max(0, previousStock - qty);
     else newStock = qty;
 
-    setProducts((prev) =>
-      prev.map((p) => (p.id === adjustProduct.id ? { ...p, stock: newStock } : p))
-    );
+    const updated = await setStock(adjustProduct.id, newStock);
+    if (!updated) return;
 
     setHistory((prev) => [
       {
@@ -130,11 +208,16 @@ const StockManagement = () => {
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Stock Management</h1>
-          <p className="text-muted-foreground">Track and manage your inventory levels.</p>
+          <p className="text-muted-foreground">Add, edit, price and manage your inventory.</p>
         </div>
-        <Button variant="outline" onClick={() => setHistoryOpen(true)}>
-          <ArrowUpDown className="h-4 w-4 mr-1" /> Adjustment History
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => setHistoryOpen(true)}>
+            <ArrowUpDown className="h-4 w-4 mr-1" /> History
+          </Button>
+          <Button onClick={openAdd}>
+            <Plus className="h-4 w-4 mr-1" /> Add Product
+          </Button>
+        </div>
       </div>
 
       {/* Summary Cards */}
@@ -243,7 +326,10 @@ const StockManagement = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filtered.map((p) => {
+              {loading && (
+                <TableRow><TableCell colSpan={9} className="text-center py-8 text-muted-foreground">Loading products...</TableCell></TableRow>
+              )}
+              {!loading && filtered.map((p) => {
                 const exStatus = getExpiryStatus(p.expiryDate, warnDays);
                 return (
                   <TableRow key={p.id}>
@@ -267,20 +353,119 @@ const StockManagement = () => {
                       )}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button variant="ghost" size="sm" onClick={() => openAdjust(p)}>
-                        <Edit className="h-3 w-3 mr-1" /> Adjust
-                      </Button>
+                      <div className="flex justify-end gap-1">
+                        <Button variant="ghost" size="sm" onClick={() => openPriceEdit(p)} title="Change price">
+                          <Tag className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button variant="ghost" size="sm" onClick={() => openAdjust(p)} title="Adjust stock">
+                          <ArrowUpDown className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button variant="ghost" size="sm" onClick={() => openEdit(p)} title="Edit">
+                          <Edit className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button variant="ghost" size="sm" onClick={() => setDeleteTarget(p)} title="Delete" className="text-destructive hover:text-destructive">
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 );
               })}
-              {filtered.length === 0 && (
+              {!loading && filtered.length === 0 && (
                 <TableRow><TableCell colSpan={9} className="text-center py-8 text-muted-foreground">No products found.</TableCell></TableRow>
               )}
             </TableBody>
           </Table>
         </CardContent>
       </Card>
+
+      {/* Add/Edit Product Dialog */}
+      <Dialog open={productDialogOpen} onOpenChange={setProductDialogOpen}>
+        <DialogContent className="max-h-[85dvh] overflow-y-auto" onOpenAutoFocus={(e) => e.preventDefault()}>
+          <DialogHeader>
+            <DialogTitle>{editingProduct ? "Edit Product" : "Add Product"}</DialogTitle>
+            <DialogDescription>
+              {editingProduct ? "Update product details below." : "Enter the new product details."}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1 sm:col-span-2">
+              <Label>Name *</Label>
+              <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Product name" />
+            </div>
+            <div className="space-y-1">
+              <Label>SKU</Label>
+              <Input value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} placeholder="e.g. WM-001" />
+            </div>
+            <div className="space-y-1">
+              <Label>Category</Label>
+              <Input value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} placeholder="e.g. Electronics" />
+            </div>
+            <div className="space-y-1">
+              <Label>Price ({CUR})</Label>
+              <Input type="number" min="0" step="0.01" value={form.price}
+                onChange={(e) => setForm({ ...form, price: parseFloat(e.target.value) || 0 })} />
+            </div>
+            <div className="space-y-1">
+              <Label>Stock</Label>
+              <Input type="number" min="0" value={form.stock}
+                onChange={(e) => setForm({ ...form, stock: parseInt(e.target.value) || 0 })} />
+            </div>
+            <div className="space-y-1">
+              <Label>Manufacturing Date</Label>
+              <Input type="date" value={form.manufacturingDate ?? ""}
+                onChange={(e) => setForm({ ...form, manufacturingDate: e.target.value })} />
+            </div>
+            <div className="space-y-1">
+              <Label>Expiry Date</Label>
+              <Input type="date" value={form.expiryDate ?? ""}
+                onChange={(e) => setForm({ ...form, expiryDate: e.target.value })} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setProductDialogOpen(false)}>Cancel</Button>
+            <Button onClick={handleSaveProduct} disabled={saving || !form.name.trim()}>
+              {saving ? "Saving..." : editingProduct ? "Save Changes" : "Add Product"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Quick Price Edit Dialog */}
+      <Dialog open={priceDialogOpen} onOpenChange={setPriceDialogOpen}>
+        <DialogContent className="max-w-sm" onOpenAutoFocus={(e) => e.preventDefault()}>
+          <DialogHeader>
+            <DialogTitle>Change Price — {priceTarget?.name}</DialogTitle>
+            <DialogDescription>Current price: {CUR} {priceTarget?.price.toFixed(2)}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-1">
+            <Label>New Price ({CUR})</Label>
+            <Input type="number" min="0" step="0.01" value={newPrice} onChange={(e) => setNewPrice(e.target.value)} />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPriceDialogOpen(false)}>Cancel</Button>
+            <Button onClick={handleSavePrice}>Update Price</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation */}
+      <AlertDialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete product?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently remove <strong>{deleteTarget?.name}</strong> from your inventory. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Adjust Stock Dialog */}
       <Dialog open={adjustOpen} onOpenChange={setAdjustOpen}>
@@ -319,7 +504,7 @@ const StockManagement = () => {
         <DialogContent className="max-w-2xl max-h-[85dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Stock Adjustment History</DialogTitle>
-            <DialogDescription>Recent stock changes and adjustments.</DialogDescription>
+            <DialogDescription>Recent stock changes and adjustments (this session).</DialogDescription>
           </DialogHeader>
           {history.length === 0 ? (
             <p className="text-center text-muted-foreground py-6">No adjustments recorded yet.</p>
