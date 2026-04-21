@@ -10,6 +10,7 @@ import { Globe, Building2, Bell, Shield, Palette, Receipt, LogOut, Save } from "
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/components/ui/sonner";
 import ProfileCard from "@/components/settings/ProfileCard";
+import VipSettingsCard from "@/components/settings/VipSettingsCard";
 
 const languages = [
   { code: 'en', name: 'English' },
@@ -251,6 +252,9 @@ const SettingsPage = () => {
             <Button variant="outline" className="w-full" onClick={handleUpdatePassword}>Update Password</Button>
           </CardContent>
         </Card>
+
+        {/* VIP Loyalty & POS Config */}
+        <VipSettingsCard />
       </div>
     </div>
   );
