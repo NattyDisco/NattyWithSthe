@@ -12,8 +12,10 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from "@/components/ui/dialog";
 import {
-  Plus, Minus, ShoppingCart, Trash2, Edit, Printer, Percent, ReceiptText, Calculator,
+  Plus, Minus, ShoppingCart, Trash2, Edit, Printer, Percent, ReceiptText, Calculator, Crown, X, Search,
 } from "lucide-react";
+import { lookupVipByPhone, VipCustomer } from "@/hooks/useVipCustomers";
+import { getPosSettings } from "@/lib/posSettings";
 
 interface CartItem { product: Product; qty: number; discount: number; }
 interface Sale { items: CartItem[]; subtotal: number; discountTotal: number; tax: number; total: number; date: string; }
@@ -28,6 +30,24 @@ const POS = () => {
   const [search, setSearch] = useState("");
   const [sales, setSales] = useState<Sale[]>([]);
   const [paymentMethod, setPaymentMethod] = useState<"Cash" | "Card" | "Mobile Money">("Cash");
+
+  // VIP customer attached to this sale
+  const [vip, setVip] = useState<VipCustomer | null>(null);
+  const [vipPhoneInput, setVipPhoneInput] = useState("");
+  const [vipLoading, setVipLoading] = useState(false);
+
+  const lookupVip = async () => {
+    if (!vipPhoneInput.trim()) return;
+    setVipLoading(true);
+    const found = await lookupVipByPhone(vipPhoneInput);
+    setVipLoading(false);
+    if (found) {
+      setVip(found);
+      toast({ title: "VIP attached", description: `${found.name} • ${found.points} pts` });
+    } else {
+      toast({ title: "Not a VIP", description: "Phone not found. Register in Settings.", variant: "destructive" });
+    }
+  };
 
   // Product CRUD dialogs
   const [addOpen, setAddOpen] = useState(false);
@@ -143,6 +163,8 @@ const POS = () => {
 
     const discountTotal = cart.reduce((s, c) => s + c.product.price * c.qty * (c.discount / 100), 0);
     const saleNumber = `SALE-${Date.now()}`;
+    const settings = getPosSettings();
+    const pointsEarned = vip ? Math.floor(total * settings.pointsPerCurrency) : 0;
 
     // Insert sale
     const { data: saleRow, error: saleErr } = await supabase
@@ -155,7 +177,9 @@ const POS = () => {
         tax: taxAmount,
         total,
         payment_method: paymentMethod,
-        notes: null,
+        notes: vip ? `VIP: ${vip.name} (${vip.phone})` : null,
+        vip_customer_id: vip?.id ?? null,
+        points_earned: pointsEarned,
       })
       .select("id")
       .single();
