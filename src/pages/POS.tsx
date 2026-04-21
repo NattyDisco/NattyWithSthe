@@ -449,8 +449,10 @@ const POS = () => {
               <div className="space-y-1"><Label>Category</Label><Input value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} /></div>
               <div className="space-y-1"><Label>SKU</Label><Input value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} /></div>
             </div>
-          </div>
-          <DialogFooter><Button onClick={handleAddProduct}>Add Product</Button></DialogFooter>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1"><Label>Manufacturing Date</Label><Input type="date" value={form.manufacturingDate} onChange={(e) => setForm({ ...form, manufacturingDate: e.target.value })} /></div>
+              <div className="space-y-1"><Label>Expiry Date</Label><Input type="date" value={form.expiryDate} onChange={(e) => setForm({ ...form, expiryDate: e.target.value })} /></div>
+            </div>
         </DialogContent>
       </Dialog>
 
