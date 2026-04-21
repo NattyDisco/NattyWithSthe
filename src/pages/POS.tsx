@@ -85,6 +85,8 @@ const POS = () => {
       stock: parseInt(form.stock) || 0,
       category: form.category || "General",
       sku: form.sku || `SKU-${Date.now()}`,
+      manufacturingDate: form.manufacturingDate || undefined,
+      expiryDate: form.expiryDate || undefined,
     };
     setProducts((prev) => [...prev, newP]);
     resetForm();
