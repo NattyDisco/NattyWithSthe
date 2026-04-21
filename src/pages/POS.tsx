@@ -229,6 +229,28 @@ const POS = () => {
     setCurrentReceipt(sale);
     setReceiptOpen(true);
 
+    // Award VIP points
+    if (vip && pointsEarned > 0) {
+      const newPoints = vip.points + pointsEarned;
+      const newTotal = vip.total_spent + total;
+      await supabase
+        .from("vip_customers")
+        .update({ points: newPoints, total_spent: newTotal })
+        .eq("id", vip.id);
+      await supabase.from("vip_transactions").insert({
+        user_id: user.id,
+        vip_customer_id: vip.id,
+        sale_id: saleRow.id,
+        points_change: pointsEarned,
+        amount: total,
+        type: "earn",
+      });
+      queryClient.invalidateQueries({ queryKey: ["vip_customers"] });
+      toast({ title: `+${pointsEarned} VIP points`, description: `${vip.name} now has ${newPoints} pts.` });
+    }
+    setVip(null);
+    setVipPhoneInput("");
+
     // Invalidate sales query so reports/tracker refresh
     queryClient.invalidateQueries({ queryKey: ["sales"] });
     toast({ title: "Sale completed", description: `${saleNumber} saved successfully.` });
