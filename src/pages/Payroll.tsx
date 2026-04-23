@@ -314,8 +314,16 @@ const Payroll = () => {
             </TableHeader>
             <TableBody>
               {allPayroll.map(p => (
-                <TableRow key={p.id}>
+                <TableRow key={p.id} data-state={selectedIds.includes(p.id) ? "selected" : undefined}>
+                  <TableCell>
+                    <Checkbox
+                      checked={selectedIds.includes(p.id)}
+                      onCheckedChange={() => toggleOne(p.id)}
+                      aria-label={`Select ${p.name}`}
+                    />
+                  </TableCell>
                   <TableCell className="font-medium">{p.name}</TableCell>
+                  <TableCell className="text-xs text-muted-foreground">{findEmail(p.id) || <span className="italic">no email</span>}</TableCell>
                   <TableCell><Badge variant="secondary">{p.department}</Badge></TableCell>
                   <TableCell className="text-right">{fmt(p.salary)}</TableCell>
                   <TableCell className="text-right text-destructive">-{fmt(p.tax)}</TableCell>
