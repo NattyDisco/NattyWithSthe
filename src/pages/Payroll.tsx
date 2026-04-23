@@ -38,6 +38,10 @@ const Payroll = () => {
   const [editDeduction, setEditDeduction] = useState('');
   const [editBonus, setEditBonus] = useState('');
 
+  // Payslip distribution: selection + dialogs
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [printOpen, setPrintOpen] = useState(false);
+
   // New payroll entry
   const [newOpen, setNewOpen] = useState(false);
   const [manualEntries, setManualEntries] = useState<PayrollEntry[]>([]);
