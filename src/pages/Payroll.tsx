@@ -362,7 +362,7 @@ const Payroll = () => {
             </TableBody>
             <TableFooter>
               <TableRow>
-                <TableCell colSpan={2} className="font-bold">Totals</TableCell>
+                <TableCell colSpan={4} className="font-bold">Totals</TableCell>
                 <TableCell className="text-right font-bold">{fmt(totals.salary)}</TableCell>
                 <TableCell colSpan={3} className="text-right font-bold text-destructive">-{fmt(totals.deductions)}</TableCell>
                 <TableCell colSpan={2} className="text-right font-bold text-success">+{fmt(totals.bonus + totals.commission)}</TableCell>
