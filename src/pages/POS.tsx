@@ -103,19 +103,17 @@ const POS = () => {
   // ---- Product CRUD ----
   const resetForm = () => setForm({ name: "", price: "", stock: "", category: "", sku: "", manufacturingDate: "", expiryDate: "" });
 
-  const handleAddProduct = () => {
+  const handleAddProduct = async () => {
     if (!form.name || !form.price) return;
-    const newP: Product = {
-      id: String(Date.now()),
+    await addProduct({
       name: form.name,
-      price: parseFloat(form.price),
+      price: parseFloat(form.price) || 0,
       stock: parseInt(form.stock) || 0,
       category: form.category || "General",
       sku: form.sku || `SKU-${Date.now()}`,
-      manufacturingDate: form.manufacturingDate || undefined,
-      expiryDate: form.expiryDate || undefined,
-    };
-    setProducts((prev) => [...prev, newP]);
+      manufacturingDate: form.manufacturingDate || null,
+      expiryDate: form.expiryDate || null,
+    });
     resetForm();
     setAddOpen(false);
   };
@@ -126,22 +124,24 @@ const POS = () => {
     setEditOpen(true);
   };
 
-  const handleEditProduct = () => {
+  const handleEditProduct = async () => {
     if (!editProduct) return;
-    setProducts((prev) =>
-      prev.map((p) =>
-        p.id === editProduct.id
-          ? { ...p, name: form.name || p.name, price: parseFloat(form.price) || p.price, stock: parseInt(form.stock) ?? p.stock, category: form.category || p.category, sku: form.sku || p.sku, manufacturingDate: form.manufacturingDate || undefined, expiryDate: form.expiryDate || undefined }
-          : p
-      )
-    );
+    await updateProduct(editProduct.id, {
+      name: form.name || editProduct.name,
+      price: parseFloat(form.price) || editProduct.price,
+      stock: parseInt(form.stock) ?? editProduct.stock,
+      category: form.category || editProduct.category,
+      sku: form.sku || editProduct.sku,
+      manufacturingDate: form.manufacturingDate || null,
+      expiryDate: form.expiryDate || null,
+    });
     setEditOpen(false);
     resetForm();
     setEditProduct(null);
   };
 
-  const handleDeleteProduct = (id: string) => {
-    setProducts((prev) => prev.filter((p) => p.id !== id));
+  const handleDeleteProduct = async (id: string) => {
+    await deleteProduct(id);
     setCart((prev) => prev.filter((c) => c.product.id !== id));
   };
 
