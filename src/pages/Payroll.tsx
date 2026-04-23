@@ -9,6 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { useEmployees } from "@/context/EmployeeContext";
+import { useSystemSettings } from "@/context/SystemSettingsContext";
 import { DollarSign, TrendingUp, TrendingDown, Wallet, Plus, Printer, Mail, FileText } from "lucide-react";
 import { toast } from "sonner";
 
@@ -30,6 +31,7 @@ interface PayrollEntry {
 
 const Payroll = () => {
   const { employees } = useEmployees();
+  const { formatCurrency } = useSystemSettings();
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth().toString());
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear().toString());
   const [customDeductions, setCustomDeductions] = useState<Record<string, number>>({});
@@ -116,7 +118,7 @@ const Payroll = () => {
     toast.success("Payroll entry added");
   };
 
-  const fmt = (v: number) => `M ${v.toLocaleString()}`;
+  const fmt = (v: number) => formatCurrency(v, { decimals: 0 });
 
   // ----- Payslip distribution helpers -----
   const monthLabel = `${months[parseInt(selectedMonth)]} ${selectedYear}`;

@@ -9,10 +9,11 @@ import { Eye, Search, Loader2 } from "lucide-react";
 import { useSales, type SaleRecord } from "@/hooks/useSales";
 import SalesSummaryCards from "@/components/pos/SalesSummaryCards";
 import SaleDetailDialog from "@/components/pos/SaleDetailDialog";
-
-const CUR = "M";
+import { useSystemSettings } from "@/context/SystemSettingsContext";
 
 const SalesTracker = () => {
+  const { settings } = useSystemSettings();
+  const CUR = settings.currencySymbol;
   const { data: sales = [], isLoading } = useSales();
   const [search, setSearch] = useState("");
   const [dateFilter, setDateFilter] = useState("all");
