@@ -258,11 +258,9 @@ const POS = () => {
         : null,
     };
     setSales((prev) => [...prev, sale]);
-    setProducts((prev) =>
-      prev.map((p) => {
-        const item = cart.find((c) => c.product.id === p.id);
-        return item ? { ...p, stock: p.stock - item.qty } : p;
-      })
+    // Decrement stock in DB for each sold item
+    await Promise.all(
+      cart.map((c) => setStock(c.product.id, Math.max(0, c.product.stock - c.qty)))
     );
     setCart([]);
     setCurrentReceipt(sale);
