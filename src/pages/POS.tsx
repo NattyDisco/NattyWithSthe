@@ -34,7 +34,7 @@ const CUR = "M"; // Lesotho Maloti
 
 const POS = () => {
   const queryClient = useQueryClient();
-  const [products, setProducts] = useState(initialProducts);
+  const { products, addProduct, updateProduct, deleteProduct, setStock, refresh: refreshProducts } = useProducts();
   const [cart, setCart] = useState<CartItem[]>([]);
   const [search, setSearch] = useState("");
   const [sales, setSales] = useState<Sale[]>([]);
