@@ -12,7 +12,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from "@/components/ui/dialog";
 import {
-  Plus, Minus, ShoppingCart, Trash2, Edit, Printer, Percent, ReceiptText, Calculator, Crown, X, Search,
+  Plus, Minus, ShoppingCart, Trash2, Edit, Printer, Percent, ReceiptText, Calculator, Crown, X, Search, Bug, RefreshCw,
 } from "lucide-react";
 import { lookupVipByPhone, VipCustomer } from "@/hooks/useVipCustomers";
 import { getPosSettings, getExpiryStatus } from "@/lib/posSettings";
