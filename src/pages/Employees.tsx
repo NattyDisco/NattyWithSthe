@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useEmployees } from "@/context/EmployeeContext";
+import { useSystemSettings } from "@/context/SystemSettingsContext";
 import { Employee } from "@/data/mockData";
 import { Plus, Pencil, Trash2, Search, Users, Building2, Wallet } from "lucide-react";
 
@@ -79,6 +80,7 @@ const EmployeeFormFields = ({ form, onChange }: EmployeeFormFieldsProps) => (
 
 const Employees = () => {
   const { employees, addEmployee, updateEmployee, deleteEmployee } = useEmployees();
+  const { formatCurrency } = useSystemSettings();
 
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Employee | null>(null);
@@ -203,7 +205,7 @@ const Employees = () => {
           <CardContent className="flex items-center justify-between pt-6">
             <div>
               <p className="text-sm text-muted-foreground">Avg Salary</p>
-              <p className="text-2xl font-semibold">M {averageSalary.toLocaleString(undefined, { maximumFractionDigits: 0 })}</p>
+              <p className="text-2xl font-semibold">{formatCurrency(averageSalary, { decimals: 0 })}</p>
             </div>
             <Wallet className="h-5 w-5 text-muted-foreground" />
           </CardContent>
@@ -258,7 +260,7 @@ const Employees = () => {
                     <TableCell>{emp.department || "—"}</TableCell>
                     <TableCell>{emp.position || "—"}</TableCell>
                     <TableCell>{emp.email}</TableCell>
-                    <TableCell>M {emp.salary.toLocaleString()}</TableCell>
+                    <TableCell>{formatCurrency(emp.salary, { decimals: 0 })}</TableCell>
                     <TableCell className="space-x-1 text-right">
                       <Button variant="ghost" size="icon" onClick={() => openEdit(emp)} aria-label={`Edit ${emp.name}`}>
                         <Pencil className="h-4 w-4" />
@@ -284,7 +286,7 @@ const Employees = () => {
             </TableBody>
           </Table>
           <div className="border-t px-4 py-3 text-sm text-muted-foreground">
-            Showing {filteredEmployees.length} of {employees.length} employees • Total Payroll: M {totalPayroll.toLocaleString()}
+            Showing {filteredEmployees.length} of {employees.length} employees • Total Payroll: {formatCurrency(totalPayroll, { decimals: 0 })}
           </div>
         </CardContent>
       </Card>

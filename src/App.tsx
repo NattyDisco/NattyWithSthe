@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { Layout } from "@/components/Layout";
 import { EmployeeProvider } from "@/context/EmployeeContext";
+import { SystemSettingsProvider } from "@/context/SystemSettingsContext";
 import { supabase } from "@/integrations/supabase/client";
 import type { Session } from "@supabase/supabase-js";
 import Dashboard from "./pages/Dashboard";
@@ -65,6 +66,7 @@ const App = () => {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
+        <SystemSettingsProvider>
         <EmployeeProvider>
           <Toaster />
           <Sonner />
@@ -87,6 +89,7 @@ const App = () => {
             </Layout>
           </BrowserRouter>
         </EmployeeProvider>
+        </SystemSettingsProvider>
       </TooltipProvider>
     </QueryClientProvider>
   );

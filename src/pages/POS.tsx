@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { lookupVipByPhone, VipCustomer } from "@/hooks/useVipCustomers";
 import { getPosSettings, getExpiryStatus } from "@/lib/posSettings";
+import { useSystemSettings } from "@/context/SystemSettingsContext";
 
 interface CartItem { product: Product; qty: number; discount: number; }
 interface Sale {
@@ -29,11 +30,11 @@ interface Sale {
   vip?: { name: string; phone: string; pointsBefore: number; pointsEarned: number; pointsAfter: number } | null;
 }
 
-const TAX_RATE = 0.15;
-const CUR = "M"; // Lesotho Maloti
-
 const POS = () => {
   const queryClient = useQueryClient();
+  const { settings: sysSettings } = useSystemSettings();
+  const TAX_RATE = (sysSettings.taxRate || 0) / 100;
+  const CUR = sysSettings.currencySymbol;
   const { products, addProduct, updateProduct, deleteProduct, setStock, refresh: refreshProducts } = useProducts();
   const [cart, setCart] = useState<CartItem[]>([]);
   const [search, setSearch] = useState("");
