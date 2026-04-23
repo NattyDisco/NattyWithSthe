@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useEmployees } from "@/context/EmployeeContext";
+import { useSystemSettings } from "@/context/SystemSettingsContext";
 import { Employee } from "@/data/mockData";
 import { Plus, Pencil, Trash2, Search, Users, Building2, Wallet } from "lucide-react";
 
