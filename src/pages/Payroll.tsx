@@ -264,6 +264,30 @@ const Payroll = () => {
         ))}
       </div>
 
+      {/* Payslip Distribution */}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between gap-3 flex-wrap">
+          <div>
+            <CardTitle className="flex items-center gap-2"><FileText className="h-5 w-5" /> Payslip Distribution</CardTitle>
+            <p className="text-sm text-muted-foreground mt-1">
+              Select all or specific employees, then print payslips or send them to their registered email.
+            </p>
+          </div>
+          <div className="flex gap-2 flex-wrap">
+            <Button variant="outline" size="sm" onClick={toggleAll}>
+              {allSelected ? "Clear selection" : "Select all"}
+            </Button>
+            <Badge variant="secondary">{selectedIds.length} selected</Badge>
+            <Button size="sm" variant="outline" onClick={handlePrintSelected} disabled={selectedIds.length === 0}>
+              <Printer className="h-4 w-4 mr-1" /> Print
+            </Button>
+            <Button size="sm" onClick={handleEmailSelected} disabled={selectedIds.length === 0}>
+              <Mail className="h-4 w-4 mr-1" /> Email payslips
+            </Button>
+          </div>
+        </CardHeader>
+      </Card>
+
       <Card>
         <CardHeader>
           <CardTitle>{months[parseInt(selectedMonth)]} {selectedYear} Payroll</CardTitle>
@@ -272,7 +296,11 @@ const Payroll = () => {
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-10">
+                  <Checkbox checked={allSelected} onCheckedChange={toggleAll} aria-label="Select all" />
+                </TableHead>
                 <TableHead>Employee</TableHead>
+                <TableHead>Email</TableHead>
                 <TableHead>Dept</TableHead>
                 <TableHead className="text-right">Salary</TableHead>
                 <TableHead className="text-right">Tax (10%)</TableHead>
