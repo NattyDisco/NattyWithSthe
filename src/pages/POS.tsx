@@ -12,7 +12,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from "@/components/ui/dialog";
 import {
-  Plus, Minus, ShoppingCart, Trash2, Edit, Printer, Percent, ReceiptText, Calculator, Crown, X, Search,
+  Plus, Minus, ShoppingCart, Trash2, Edit, Printer, Percent, ReceiptText, Calculator, Crown, X, Search, Bug, RefreshCw,
 } from "lucide-react";
 import { lookupVipByPhone, VipCustomer } from "@/hooks/useVipCustomers";
 import { getPosSettings, getExpiryStatus } from "@/lib/posSettings";
@@ -332,6 +332,62 @@ const POS = () => {
         {/* Product grid */}
         <div className="lg:col-span-2 space-y-4">
           <Input placeholder="Search products..." value={search} onChange={(e) => setSearch(e.target.value)} />
+
+          {/* Debug panel: shows loaded count + active filter so you can verify why items aren't appearing */}
+          <details className="rounded-md border border-dashed border-muted-foreground/30 bg-muted/30 text-xs">
+            <summary className="cursor-pointer select-none px-3 py-2 flex items-center gap-2 font-medium">
+              <Bug className="h-3.5 w-3.5" />
+              Product search debug
+              <span className="ml-auto text-muted-foreground">
+                {filtered.length} of {products.length} shown
+              </span>
+            </summary>
+            <div className="px-3 pb-3 pt-1 space-y-2 font-mono">
+              <div className="grid grid-cols-2 gap-x-4 gap-y-1">
+                <span className="text-muted-foreground">Total loaded</span>
+                <span>{products.length}</span>
+                <span className="text-muted-foreground">Matching filter</span>
+                <span>{filtered.length}</span>
+                <span className="text-muted-foreground">Search term</span>
+                <span>{search ? `"${search}"` : <em className="text-muted-foreground">(empty)</em>}</span>
+              </div>
+              <div>
+                <p className="text-muted-foreground mb-1">Server query (Supabase):</p>
+                <pre className="rounded bg-background/60 p-2 overflow-x-auto whitespace-pre-wrap break-all">
+{`supabase
+  .from("products")
+  .select("*")
+  .order("name", { ascending: true })
+// RLS: user_id = auth.uid()`}
+                </pre>
+              </div>
+              <div>
+                <p className="text-muted-foreground mb-1">Client filter:</p>
+                <pre className="rounded bg-background/60 p-2 overflow-x-auto whitespace-pre-wrap break-all">
+{`p.name.toLowerCase().includes(${JSON.stringify(search.toLowerCase())})`}
+                </pre>
+              </div>
+              {products.length > 0 && (
+                <div>
+                  <p className="text-muted-foreground mb-1">Loaded products:</p>
+                  <ul className="max-h-32 overflow-y-auto rounded bg-background/60 p-2 space-y-0.5">
+                    {products.map((p) => (
+                      <li key={p.id} className="flex justify-between gap-2">
+                        <span className="truncate">{p.name}</span>
+                        <span className="text-muted-foreground shrink-0">
+                          {p.sku || "no-sku"} · stock {p.stock}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => refreshProducts()}>
+                <RefreshCw className="h-3 w-3 mr-1" /> Reload from database
+              </Button>
+            </div>
+          </details>
+
           <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
             {filtered.map((p) => (
               <Card key={p.id} className="relative group cursor-pointer hover:ring-2 hover:ring-ring/20 transition-all" onClick={() => addToCart(p)}>
