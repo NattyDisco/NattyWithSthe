@@ -1,14 +1,15 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { useEmployees } from "@/context/EmployeeContext";
-import { DollarSign, TrendingUp, TrendingDown, Wallet, Download, Plus } from "lucide-react";
+import { DollarSign, TrendingUp, TrendingDown, Wallet, Plus, Printer, Mail, FileText } from "lucide-react";
 import { toast } from "sonner";
 
 const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -36,6 +37,10 @@ const Payroll = () => {
   const [editEmp, setEditEmp] = useState<string | null>(null);
   const [editDeduction, setEditDeduction] = useState('');
   const [editBonus, setEditBonus] = useState('');
+
+  // Payslip distribution: selection + dialogs
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [printOpen, setPrintOpen] = useState(false);
 
   // New payroll entry
   const [newOpen, setNewOpen] = useState(false);
@@ -113,6 +118,107 @@ const Payroll = () => {
 
   const fmt = (v: number) => `M ${v.toLocaleString()}`;
 
+  // ----- Payslip distribution helpers -----
+  const monthLabel = `${months[parseInt(selectedMonth)]} ${selectedYear}`;
+  const allIds = useMemo(() => allPayroll.map(p => p.id), [allPayroll]);
+  const allSelected = selectedIds.length > 0 && selectedIds.length === allIds.length;
+  const toggleAll = () =>
+    setSelectedIds(allSelected ? [] : allIds);
+  const toggleOne = (id: string) =>
+    setSelectedIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+
+  const selectedPayroll = allPayroll.filter(p => selectedIds.includes(p.id));
+  // Match payroll rows back to employee records (for email lookup)
+  const findEmail = (payrollId: string) => employees.find(e => e.id === payrollId)?.email || "";
+
+  const buildPayslipText = (p: typeof allPayroll[number]) => [
+    `PAYSLIP — ${monthLabel}`,
+    `Employee: ${p.name}`,
+    `Department: ${p.department}`,
+    `------------------------------`,
+    `Gross Salary:       ${fmt(p.salary)}`,
+    `Tax (10%):         -${fmt(p.tax)}`,
+    `Insurance:         -${fmt(p.insurance)}`,
+    `Other Deductions:  ${p.custom > 0 ? `-${fmt(p.custom)}` : 'M 0'}`,
+    `Bonus:             ${p.bonus > 0 ? `+${fmt(p.bonus)}` : 'M 0'}`,
+    `Commission:        +${fmt(p.commission)}`,
+    `------------------------------`,
+    `NET PAY:            ${fmt(p.netPay)}`,
+  ].join("\n");
+
+  const buildPayslipHTML = (p: typeof allPayroll[number]) => `
+    <div class="payslip">
+      <h2>Payslip — ${monthLabel}</h2>
+      <p><strong>Employee:</strong> ${p.name}<br/>
+         <strong>Department:</strong> ${p.department}</p>
+      <table>
+        <tr><td>Gross Salary</td><td class="r">${fmt(p.salary)}</td></tr>
+        <tr><td>Tax (10%)</td><td class="r neg">-${fmt(p.tax)}</td></tr>
+        <tr><td>Insurance</td><td class="r neg">-${fmt(p.insurance)}</td></tr>
+        <tr><td>Other Deductions</td><td class="r neg">${p.custom > 0 ? `-${fmt(p.custom)}` : '—'}</td></tr>
+        <tr><td>Bonus</td><td class="r pos">${p.bonus > 0 ? `+${fmt(p.bonus)}` : '—'}</td></tr>
+        <tr><td>Commission</td><td class="r pos">+${fmt(p.commission)}</td></tr>
+        <tr class="total"><td><strong>Net Pay</strong></td><td class="r"><strong>${fmt(p.netPay)}</strong></td></tr>
+      </table>
+    </div>
+  `;
+
+  const handlePrintSelected = () => {
+    if (selectedPayroll.length === 0) {
+      toast.warning("Select at least one employee");
+      return;
+    }
+    const html = `<!doctype html><html><head><title>Payslips — ${monthLabel}</title>
+      <style>
+        body{font-family:Arial,sans-serif;padding:24px;color:#111}
+        .payslip{page-break-after:always;border:1px solid #ddd;padding:20px;margin-bottom:20px;border-radius:6px}
+        .payslip:last-child{page-break-after:auto}
+        h2{margin:0 0 12px;font-size:18px}
+        table{width:100%;border-collapse:collapse;margin-top:8px}
+        td{padding:6px 4px;border-bottom:1px dashed #eee;font-size:13px}
+        .r{text-align:right}
+        .neg{color:#b91c1c}
+        .pos{color:#15803d}
+        .total td{border-top:2px solid #111;border-bottom:none;padding-top:10px;font-size:15px}
+        @media print { .noprint{display:none} }
+      </style></head><body>
+      <div class="noprint" style="margin-bottom:16px">
+        <button onclick="window.print()">Print</button>
+      </div>
+      ${selectedPayroll.map(buildPayslipHTML).join("")}
+      </body></html>`;
+    const w = window.open("", "_blank", "width=800,height=900");
+    if (!w) { toast.error("Allow pop-ups to print payslips"); return; }
+    w.document.write(html);
+    w.document.close();
+    setTimeout(() => w.print(), 300);
+  };
+
+  const handleEmailSelected = () => {
+    if (selectedPayroll.length === 0) {
+      toast.warning("Select at least one employee");
+      return;
+    }
+    let sent = 0;
+    let missing = 0;
+    selectedPayroll.forEach((p, idx) => {
+      const email = findEmail(p.id);
+      if (!email) { missing += 1; return; }
+      const subject = encodeURIComponent(`Payslip — ${monthLabel}`);
+      const body = encodeURIComponent(
+        `Dear ${p.name},\n\nPlease find your payslip for ${monthLabel} below.\n\n${buildPayslipText(p)}\n\nRegards,\nPayroll`
+      );
+      // Stagger window.open calls so the browser doesn't block them
+      setTimeout(() => {
+        window.location.href = `mailto:${email}?subject=${subject}&body=${body}`;
+      }, idx * 400);
+      sent += 1;
+    });
+    if (sent > 0) toast.success(`Opening email for ${sent} employee${sent > 1 ? 's' : ''}`);
+    if (missing > 0) toast.warning(`${missing} employee${missing > 1 ? 's' : ''} skipped (no email on file)`);
+  };
+
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-4">
@@ -158,6 +264,30 @@ const Payroll = () => {
         ))}
       </div>
 
+      {/* Payslip Distribution */}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between gap-3 flex-wrap">
+          <div>
+            <CardTitle className="flex items-center gap-2"><FileText className="h-5 w-5" /> Payslip Distribution</CardTitle>
+            <p className="text-sm text-muted-foreground mt-1">
+              Select all or specific employees, then print payslips or send them to their registered email.
+            </p>
+          </div>
+          <div className="flex gap-2 flex-wrap">
+            <Button variant="outline" size="sm" onClick={toggleAll}>
+              {allSelected ? "Clear selection" : "Select all"}
+            </Button>
+            <Badge variant="secondary">{selectedIds.length} selected</Badge>
+            <Button size="sm" variant="outline" onClick={handlePrintSelected} disabled={selectedIds.length === 0}>
+              <Printer className="h-4 w-4 mr-1" /> Print
+            </Button>
+            <Button size="sm" onClick={handleEmailSelected} disabled={selectedIds.length === 0}>
+              <Mail className="h-4 w-4 mr-1" /> Email payslips
+            </Button>
+          </div>
+        </CardHeader>
+      </Card>
+
       <Card>
         <CardHeader>
           <CardTitle>{months[parseInt(selectedMonth)]} {selectedYear} Payroll</CardTitle>
@@ -166,7 +296,11 @@ const Payroll = () => {
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-10">
+                  <Checkbox checked={allSelected} onCheckedChange={toggleAll} aria-label="Select all" />
+                </TableHead>
                 <TableHead>Employee</TableHead>
+                <TableHead>Email</TableHead>
                 <TableHead>Dept</TableHead>
                 <TableHead className="text-right">Salary</TableHead>
                 <TableHead className="text-right">Tax (10%)</TableHead>
@@ -180,8 +314,16 @@ const Payroll = () => {
             </TableHeader>
             <TableBody>
               {allPayroll.map(p => (
-                <TableRow key={p.id}>
+                <TableRow key={p.id} data-state={selectedIds.includes(p.id) ? "selected" : undefined}>
+                  <TableCell>
+                    <Checkbox
+                      checked={selectedIds.includes(p.id)}
+                      onCheckedChange={() => toggleOne(p.id)}
+                      aria-label={`Select ${p.name}`}
+                    />
+                  </TableCell>
                   <TableCell className="font-medium">{p.name}</TableCell>
+                  <TableCell className="text-xs text-muted-foreground">{findEmail(p.id) || <span className="italic">no email</span>}</TableCell>
                   <TableCell><Badge variant="secondary">{p.department}</Badge></TableCell>
                   <TableCell className="text-right">{fmt(p.salary)}</TableCell>
                   <TableCell className="text-right text-destructive">-{fmt(p.tax)}</TableCell>
@@ -220,7 +362,7 @@ const Payroll = () => {
             </TableBody>
             <TableFooter>
               <TableRow>
-                <TableCell colSpan={2} className="font-bold">Totals</TableCell>
+                <TableCell colSpan={4} className="font-bold">Totals</TableCell>
                 <TableCell className="text-right font-bold">{fmt(totals.salary)}</TableCell>
                 <TableCell colSpan={3} className="text-right font-bold text-destructive">-{fmt(totals.deductions)}</TableCell>
                 <TableCell colSpan={2} className="text-right font-bold text-success">+{fmt(totals.bonus + totals.commission)}</TableCell>
