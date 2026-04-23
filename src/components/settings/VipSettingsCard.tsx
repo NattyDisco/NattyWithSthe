@@ -8,6 +8,7 @@ import { Crown, Plus, Trash2, Phone, Star, AlertCircle } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useVipCustomers, useCreateVip, useDeleteVip } from "@/hooks/useVipCustomers";
 import { getPosSettings, savePosSettings } from "@/lib/posSettings";
+import { useSystemSettings } from "@/context/SystemSettingsContext";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "@/components/ui/sonner";
 
@@ -15,6 +16,7 @@ const VipSettingsCard = () => {
   const { data: vips = [], isLoading } = useVipCustomers();
   const createVip = useCreateVip();
   const deleteVip = useDeleteVip();
+  const { formatCurrency } = useSystemSettings();
 
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
@@ -159,7 +161,7 @@ const VipSettingsCard = () => {
                         <Star className="h-3 w-3 mr-1" />{v.points}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right">M {v.total_spent.toFixed(2)}</TableCell>
+                    <TableCell className="text-right">{formatCurrency(v.total_spent)}</TableCell>
                     <TableCell className="text-right">
                       <Button
                         variant="ghost"

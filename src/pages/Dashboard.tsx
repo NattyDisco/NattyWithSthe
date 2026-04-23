@@ -1,15 +1,17 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Users, CalendarCheck, CalendarOff, DollarSign } from "lucide-react";
 import { useEmployees } from "@/context/EmployeeContext";
+import { useSystemSettings } from "@/context/SystemSettingsContext";
 
 const Dashboard = () => {
   const { employees } = useEmployees();
+  const { formatCurrency } = useSystemSettings();
 
   const stats = [
     { title: "Total Employees", value: employees.length, icon: Users, color: "text-primary" },
     { title: "Present Today", value: Math.floor(employees.length * 0.8), icon: CalendarCheck, color: "text-success" },
     { title: "Pending Leaves", value: 3, icon: CalendarOff, color: "text-warning" },
-    { title: "Monthly Payroll", value: `M ${employees.reduce((s, e) => s + e.salary, 0).toLocaleString()}`, icon: DollarSign, color: "text-info" },
+    { title: "Monthly Payroll", value: formatCurrency(employees.reduce((s, e) => s + e.salary, 0), { decimals: 0 }), icon: DollarSign, color: "text-info" },
   ];
 
   return (
