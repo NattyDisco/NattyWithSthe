@@ -2,6 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Users, CalendarCheck, CalendarOff, DollarSign } from "lucide-react";
 import { useEmployees } from "@/context/EmployeeContext";
 import { useSystemSettings } from "@/context/SystemSettingsContext";
+import dashboardHero from "@/assets/dashboard-hero.jpg";
 
 const Dashboard = () => {
   const { employees } = useEmployees();
@@ -16,9 +17,20 @@ const Dashboard = () => {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
-        <p className="text-muted-foreground">Welcome back! Here's your HR overview.</p>
+      <div
+        className="relative overflow-hidden rounded-xl border shadow-sm"
+        style={{
+          backgroundImage: `linear-gradient(135deg, hsl(var(--primary) / 0.85), hsl(var(--accent) / 0.65)), url(${dashboardHero})`,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+        }}
+      >
+        <div className="px-6 py-10 md:px-10 md:py-14 text-primary-foreground">
+          <h1 className="text-3xl md:text-4xl font-bold tracking-tight">Welcome back 👋</h1>
+          <p className="mt-2 text-primary-foreground/80 max-w-xl">
+            Here's a snapshot of your workforce, attendance, and payroll performance today.
+          </p>
+        </div>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
