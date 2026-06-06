@@ -43,30 +43,52 @@ export type Database = {
       }
       attendance: {
         Row: {
+          branch_id: string | null
+          check_in: string | null
+          check_out: string | null
           created_at: string
           date: string
           employee_id: string
+          hours_worked: number | null
           id: string
+          notes: string | null
           status: string
           user_id: string
         }
         Insert: {
+          branch_id?: string | null
+          check_in?: string | null
+          check_out?: string | null
           created_at?: string
           date: string
           employee_id: string
+          hours_worked?: number | null
           id?: string
+          notes?: string | null
           status?: string
           user_id: string
         }
         Update: {
+          branch_id?: string | null
+          check_in?: string | null
+          check_out?: string | null
           created_at?: string
           date?: string
           employee_id?: string
+          hours_worked?: number | null
           id?: string
+          notes?: string | null
           status?: string
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "attendance_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "attendance_employee_id_fkey"
             columns: ["employee_id"]
@@ -75,6 +97,66 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      audit_logs: {
+        Row: {
+          action: string
+          created_at: string
+          entity: string
+          entity_id: string | null
+          id: string
+          metadata: Json | null
+          user_email: string | null
+          user_id: string | null
+        }
+        Insert: {
+          action: string
+          created_at?: string
+          entity: string
+          entity_id?: string | null
+          id?: string
+          metadata?: Json | null
+          user_email?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          entity?: string
+          entity_id?: string | null
+          id?: string
+          metadata?: Json | null
+          user_email?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      branches: {
+        Row: {
+          active: boolean
+          address: string | null
+          created_at: string
+          id: string
+          name: string
+          phone: string | null
+        }
+        Insert: {
+          active?: boolean
+          address?: string | null
+          created_at?: string
+          id?: string
+          name: string
+          phone?: string | null
+        }
+        Update: {
+          active?: boolean
+          address?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          phone?: string | null
+        }
+        Relationships: []
       }
       documents: {
         Row: {
@@ -111,6 +193,7 @@ export type Database = {
       }
       employees: {
         Row: {
+          branch_id: string | null
           created_at: string
           department: string
           email: string
@@ -123,6 +206,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          branch_id?: string | null
           created_at?: string
           department: string
           email: string
@@ -135,6 +219,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          branch_id?: string | null
           created_at?: string
           department?: string
           email?: string
@@ -146,7 +231,15 @@ export type Database = {
           salary?: number
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "employees_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       leave_requests: {
         Row: {
@@ -197,6 +290,7 @@ export type Database = {
       }
       products: {
         Row: {
+          branch_id: string | null
           category: string
           created_at: string
           expiry_date: string | null
@@ -209,6 +303,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          branch_id?: string | null
           category?: string
           created_at?: string
           expiry_date?: string | null
@@ -221,6 +316,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          branch_id?: string | null
           category?: string
           created_at?: string
           expiry_date?: string | null
@@ -232,7 +328,15 @@ export type Database = {
           stock?: number
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "products_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -314,6 +418,7 @@ export type Database = {
       }
       sales: {
         Row: {
+          branch_id: string | null
           created_at: string
           discount_total: number
           id: string
@@ -329,6 +434,7 @@ export type Database = {
           vip_customer_id: string | null
         }
         Insert: {
+          branch_id?: string | null
           created_at?: string
           discount_total?: number
           id?: string
@@ -344,6 +450,7 @@ export type Database = {
           vip_customer_id?: string | null
         }
         Update: {
+          branch_id?: string | null
           created_at?: string
           discount_total?: number
           id?: string
@@ -359,6 +466,13 @@ export type Database = {
           vip_customer_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "sales_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "sales_vip_customer_id_fkey"
             columns: ["vip_customer_id"]
@@ -403,6 +517,27 @@ export type Database = {
           id?: string
           priority?: string
           title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
         }
         Relationships: []
@@ -548,9 +683,17 @@ export type Database = {
           user_id: string
         }[]
       }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      is_admin: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "super_admin" | "admin" | "manager" | "employee"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -677,6 +820,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["super_admin", "admin", "manager", "employee"],
+    },
   },
 } as const

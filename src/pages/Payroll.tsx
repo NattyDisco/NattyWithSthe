@@ -10,8 +10,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { Label } from "@/components/ui/label";
 import { useEmployees } from "@/context/EmployeeContext";
 import { useSystemSettings } from "@/context/SystemSettingsContext";
-import { DollarSign, TrendingUp, TrendingDown, Wallet, Plus, Printer, Mail, FileText } from "lucide-react";
+import { DollarSign, TrendingUp, TrendingDown, Wallet, Plus, Printer, Mail, FileText, FileDown } from "lucide-react";
 import { toast } from "sonner";
+import { generatePayslipPDF } from "@/lib/exporters";
 
 const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -282,6 +283,17 @@ const Payroll = () => {
             <Badge variant="secondary">{selectedIds.length} selected</Badge>
             <Button size="sm" variant="outline" onClick={handlePrintSelected} disabled={selectedIds.length === 0}>
               <Printer className="h-4 w-4 mr-1" /> Print
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => {
+              if (selectedPayroll.length === 0) { toast.warning("Select at least one employee"); return; }
+              selectedPayroll.forEach(p => generatePayslipPDF({
+                name: p.name, department: p.department, monthLabel,
+                salary: p.salary, tax: p.tax, insurance: p.insurance,
+                custom: p.custom, bonus: p.bonus, commission: p.commission, netPay: p.netPay,
+              }));
+              toast.success(`${selectedPayroll.length} payslip PDF${selectedPayroll.length > 1 ? "s" : ""} downloaded`);
+            }} disabled={selectedIds.length === 0}>
+              <FileDown className="h-4 w-4 mr-1" /> PDF
             </Button>
             <Button size="sm" onClick={handleEmailSelected} disabled={selectedIds.length === 0}>
               <Mail className="h-4 w-4 mr-1" /> Email payslips

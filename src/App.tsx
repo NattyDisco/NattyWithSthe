@@ -21,6 +21,7 @@ import SettingsPage from "./pages/Settings";
 import Announcements from "./pages/Announcements";
 import Reports from "./pages/Reports";
 import Auth from "./pages/Auth";
+import ResetPassword from "./pages/ResetPassword";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -48,6 +49,19 @@ const App = () => {
       <div className="min-h-screen flex items-center justify-center bg-background">
         <p className="text-muted-foreground">Loading...</p>
       </div>
+    );
+  }
+
+  // Password reset must work whether or not we already have a session
+  if (typeof window !== "undefined" && window.location.pathname === "/reset-password") {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <Toaster />
+          <Sonner />
+          <ResetPassword />
+        </TooltipProvider>
+      </QueryClientProvider>
     );
   }
 

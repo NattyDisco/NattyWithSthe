@@ -1,7 +1,9 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { useEmployees } from "@/context/EmployeeContext";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
-import { Users, DollarSign, Building, TrendingUp } from "lucide-react";
+import { Users, DollarSign, Building, TrendingUp, FileDown, FileSpreadsheet } from "lucide-react";
+import { exportToPDF, exportToExcel } from "@/lib/exporters";
 
 const COLORS = ["hsl(var(--primary))", "hsl(var(--accent))", "hsl(var(--warning))", "hsl(var(--info))", "hsl(var(--success))"];
 
@@ -25,8 +27,23 @@ const EmployeeReports = () => {
   const totalSalary = employees.reduce((s, e) => s + e.salary, 0);
   const avgSalary = employees.length > 0 ? Math.round(totalSalary / employees.length) : 0;
 
+  const buildExport = () => ({
+    title: "Employee Report",
+    columns: ["Name", "Department", "Position", "Email", "Phone", "Salary"],
+    rows: employees.map(e => [e.name, e.department, e.position, e.email, e.phone, e.salary]),
+  });
+
   return (
     <div className="space-y-4">
+      <div className="flex justify-end gap-2">
+        <Button variant="outline" size="sm" onClick={() => exportToPDF(buildExport())}>
+          <FileDown className="h-4 w-4 mr-1" />PDF
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => exportToExcel(buildExport())}>
+          <FileSpreadsheet className="h-4 w-4 mr-1" />Excel
+        </Button>
+      </div>
+
       <div className="grid gap-4 md:grid-cols-4">
         {[
           { label: "Total Employees", value: employees.length, icon: Users },
