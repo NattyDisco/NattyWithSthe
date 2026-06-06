@@ -43,3 +43,7 @@ const SettingsPage = () => {
       </Tabs>
     </div>
   );
+};
+
+export default SettingsPage;
+
