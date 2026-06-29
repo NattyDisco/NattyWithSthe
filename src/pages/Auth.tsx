@@ -30,7 +30,7 @@ const Auth = () => {
           options: { data: { name }, emailRedirectTo: window.location.origin },
         });
         if (error) toast.error(error.message);
-        else toast.success("Account created! Check your email to verify.");
+        else toast.success("Account created! You can sign in now.");
       } else {
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
           redirectTo: `${window.location.origin}/reset-password`,
