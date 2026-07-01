@@ -5,7 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/sonner";
-import { LogIn, UserPlus, KeyRound } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { LogIn, UserPlus, KeyRound, MailCheck } from "lucide-react";
 
 type Mode = "login" | "signup" | "forgot";
 
@@ -15,6 +16,7 @@ const Auth = () => {
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [loading, setLoading] = useState(false);
+  const [resetSentTo, setResetSentTo] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,7 +38,10 @@ const Auth = () => {
           redirectTo: `${window.location.origin}/reset-password`,
         });
         if (error) toast.error(error.message);
-        else { toast.success("Password reset link sent. Check your email."); setMode("login"); }
+        else {
+          toast.success("Password reset link sent.");
+          setResetSentTo(email);
+        }
       }
     } finally { setLoading(false); }
   };
