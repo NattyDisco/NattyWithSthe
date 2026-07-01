@@ -60,6 +60,15 @@ const Auth = () => {
           <CardDescription>{titles[mode].desc}</CardDescription>
         </CardHeader>
         <CardContent>
+          {mode === "forgot" && resetSentTo && (
+            <Alert className="mb-4 border-green-500/50 text-green-700 dark:text-green-400 [&>svg]:text-green-600">
+              <MailCheck className="h-4 w-4" />
+              <AlertTitle>Reset email sent</AlertTitle>
+              <AlertDescription>
+                We sent a password reset link to <strong>{resetSentTo}</strong>. Check your inbox (and spam folder) and click the link to set a new password. The link expires in 1 hour.
+              </AlertDescription>
+            </Alert>
+          )}
           <form onSubmit={handleSubmit} className="space-y-4">
             {mode === "signup" && (
               <div className="space-y-2">
