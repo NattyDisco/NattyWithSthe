@@ -80,7 +80,9 @@ export const SystemSettingsProvider = ({ children }: { children: ReactNode }) =>
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) return { ...DEFAULTS, ...JSON.parse(raw) };
-    } catch {}
+    } catch (error) {
+      console.warn("Failed to load saved system settings from local storage.", error);
+    }
     return DEFAULTS;
   });
 

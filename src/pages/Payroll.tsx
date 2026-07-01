@@ -74,7 +74,7 @@ const Payroll = () => {
     return { id: e.id, name: e.employeeName, department: e.department, salary: e.salary, tax: e.tax, insurance: e.insurance, custom: e.deduction, bonus: e.bonus, commission: e.commission, totalDeductions, netPay };
   });
 
-  const allPayroll = [...payrollData, ...manualPayroll];
+  const allPayroll = useMemo(() => [...payrollData, ...manualPayroll], [payrollData, manualPayroll]);
 
   const totals = allPayroll.reduce(
     (acc, p) => ({

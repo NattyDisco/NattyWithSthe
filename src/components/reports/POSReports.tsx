@@ -23,9 +23,8 @@ const POSReports = () => {
   const [customFrom, setCustomFrom] = useState<Date | undefined>();
   const [customTo, setCustomTo] = useState<Date | undefined>();
 
-  const now = new Date();
-
   const { start, end } = useMemo(() => {
+    const now = new Date();
     if (mode === "today") return { start: startOfDay(now), end: endOfDay(now) };
     if (mode === "month") return { start: startOfMonth(now), end: endOfMonth(now) };
     if (mode === "year") return { start: startOfYear(now), end: endOfYear(now) };

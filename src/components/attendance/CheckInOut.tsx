@@ -27,11 +27,16 @@ const CheckInOut = () => {
 
   const refresh = async () => {
     setLoading(true);
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("attendance")
       .select("id,employee_id,date,check_in,check_out,hours_worked,status")
       .eq("date", today());
-    setRows((data ?? []) as any);
+    if (error) {
+      toast.error(error.message);
+      setRows([]);
+    } else {
+      setRows((data ?? []) as any);
+    }
     setLoading(false);
   };
 
@@ -40,16 +45,27 @@ const CheckInOut = () => {
   const recordFor = (empId: string) => rows.find((r) => r.employee_id === empId);
 
   const checkIn = async (empId: string) => {
-    const { data: u } = await supabase.auth.getUser();
-    if (!u.user) return;
+    const { data: u, error: userError } = await supabase.auth.getUser();
+    if (userError || !u.user) {
+      toast.error("You must be signed in to record attendance.");
+      return;
+    }
     const existing = recordFor(empId);
     const now = new Date().toISOString();
     if (existing) {
-      await supabase.from("attendance").update({ check_in: now, status: "P" }).eq("id", existing.id);
+      const { error } = await supabase.from("attendance").update({ check_in: now, status: "P" }).eq("id", existing.id);
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
     } else {
-      await supabase.from("attendance").insert({
+      const { error } = await supabase.from("attendance").insert({
         user_id: u.user.id, employee_id: empId, date: today(), check_in: now, status: "P",
       });
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
     }
     toast.success("Checked in");
     refresh();
@@ -61,9 +77,13 @@ const CheckInOut = () => {
     const now = new Date();
     const inT = new Date(existing.check_in);
     const hours = Math.round(((now.getTime() - inT.getTime()) / 36e5) * 100) / 100;
-    await supabase.from("attendance").update({
+    const { error } = await supabase.from("attendance").update({
       check_out: now.toISOString(), hours_worked: hours,
     }).eq("id", existing.id);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     toast.success(`Checked out (${hours}h)`);
     refresh();
   };

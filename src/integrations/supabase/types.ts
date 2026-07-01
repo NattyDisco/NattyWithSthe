@@ -165,6 +165,7 @@ export type Database = {
           file_url: string | null
           id: string
           name: string
+          notes: string | null
           registered_date: string
           type: string
           user_id: string
@@ -175,6 +176,7 @@ export type Database = {
           file_url?: string | null
           id?: string
           name: string
+          notes?: string | null
           registered_date: string
           type: string
           user_id: string
@@ -185,6 +187,7 @@ export type Database = {
           file_url?: string | null
           id?: string
           name?: string
+          notes?: string | null
           registered_date?: string
           type?: string
           user_id?: string

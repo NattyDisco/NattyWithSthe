@@ -15,6 +15,7 @@ const docTypes = ["License", "Visa", "Insurance", "Contract", "Permit", "Certifi
 const Documents = () => {
   const [docs, setDocs] = useState<DocRecord[]>([]);
   const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState({ name: '', type: '', registered_date: '', expiry_date: '', notes: '' });
@@ -24,10 +25,19 @@ const Documents = () => {
   const [filterStatus, setFilterStatus] = useState('all');
 
   const fetchDocs = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    const { data } = await supabase.from('documents').select('*').eq('user_id', user.id).order('expiry_date', { ascending: true });
-    if (data) setDocs(data as DocRecord[]);
+    setLoading(true);
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user) {
+      setLoading(false);
+      return;
+    }
+    const { data, error } = await supabase.from('documents').select('*').eq('user_id', user.id).order('expiry_date', { ascending: true });
+    if (error) {
+      toast.error(error.message);
+    } else if (data) {
+      setDocs(data as DocRecord[]);
+    }
+    setLoading(false);
   };
 
   useEffect(() => { fetchDocs(); }, []);
@@ -80,8 +90,11 @@ const Documents = () => {
     if (!form.name || !form.type || !form.registered_date || !form.expiry_date) {
       toast.warning("Fill all required fields"); return;
     }
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user) {
+      toast.error("You must be signed in to manage documents.");
+      return;
+    }
 
     setUploading(true);
     let file_url: string | null = null;
@@ -98,6 +111,7 @@ const Documents = () => {
       const updateData: Record<string, unknown> = {
         name: form.name, type: form.type,
         registered_date: form.registered_date, expiry_date: form.expiry_date,
+        notes: form.notes || null,
       };
       if (file_url) updateData.file_url = file_url;
       const { error } = await supabase.from('documents').update(updateData).eq('id', editingId);
@@ -108,8 +122,8 @@ const Documents = () => {
       const { error } = await supabase.from('documents').insert({
         name: form.name, type: form.type,
         registered_date: form.registered_date, expiry_date: form.expiry_date,
-        file_url, user_id: user.id,
-      });
+        file_url, user_id: user.id, notes: form.notes || null,
+      } as Record<string, unknown>);
       setUploading(false);
       if (error) { toast.error("Failed to add document"); return; }
       toast.success("Document added");
@@ -194,7 +208,11 @@ const Documents = () => {
           </div>
         </CardHeader>
         <CardContent className="p-0">
-          <DocumentTable docs={filteredDocs} onEdit={handleEdit} onDelete={handleDelete} />
+          {loading ? (
+            <div className="py-8 text-center text-muted-foreground">Loading documents...</div>
+          ) : (
+            <DocumentTable docs={filteredDocs} onEdit={handleEdit} onDelete={handleDelete} />
+          )}
         </CardContent>
       </Card>
 

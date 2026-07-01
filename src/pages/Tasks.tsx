@@ -37,21 +37,38 @@ interface TaskRecord {
 const Tasks = () => {
   const [tasks, setTasks] = useState<TaskRecord[]>([]);
   const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState({ title: '', description: '', priority: 'medium', due_date: '', assigned_to: '', category: 'general' });
 
   const fetchTasks = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    const { data } = await supabase.from('tasks').select('*').eq('user_id', user.id).order('created_at', { ascending: false });
-    if (data) setTasks(data as TaskRecord[]);
+    setLoading(true);
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user) {
+      setLoading(false);
+      return;
+    }
+
+    const { data, error } = await supabase.from('tasks').select('*').eq('user_id', user.id).order('created_at', { ascending: false });
+    if (error) {
+      toast.error(error.message);
+    } else if (data) {
+      setTasks(data as TaskRecord[]);
+    }
+    setLoading(false);
   };
 
   useEffect(() => { fetchTasks(); }, []);
 
   const addTask = async () => {
     if (!form.title.trim()) { toast.warning("Enter a task title"); return; }
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
+    setSubmitting(true);
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user) {
+      setSubmitting(false);
+      toast.error("You must be signed in to add tasks.");
+      return;
+    }
 
     const { error } = await supabase.from('tasks').insert({
       title: form.title,
@@ -62,7 +79,8 @@ const Tasks = () => {
       category: form.category,
       user_id: user.id,
     } as any);
-    if (error) { toast.error("Failed to add task"); return; }
+    setSubmitting(false);
+    if (error) { toast.error(error.message); return; }
     toast.success("Task added");
     setForm({ title: '', description: '', priority: 'medium', due_date: '', assigned_to: '', category: 'general' });
     setOpen(false);
@@ -70,12 +88,20 @@ const Tasks = () => {
   };
 
   const toggleTask = async (id: string, completed: boolean) => {
-    await supabase.from('tasks').update({ completed: !completed }).eq('id', id);
+    const { error } = await supabase.from('tasks').update({ completed: !completed }).eq('id', id);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     fetchTasks();
   };
 
   const deleteTask = async (id: string) => {
-    await supabase.from('tasks').delete().eq('id', id);
+    const { error } = await supabase.from('tasks').delete().eq('id', id);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     toast.success("Task deleted");
     fetchTasks();
   };
@@ -137,7 +163,9 @@ const Tasks = () => {
                 </div>
               </div>
             </div>
-            <Button onClick={addTask} className="w-full">Create Task</Button>
+            <Button onClick={addTask} className="w-full" disabled={submitting}>
+              {submitting ? "Creating..." : "Create Task"}
+            </Button>
           </DialogContent>
         </Dialog>
       </div>
@@ -171,6 +199,7 @@ const Tasks = () => {
         <TabsContent value="active">
           <Card>
             <CardContent className="pt-4 space-y-2">
+              {loading && <p className="text-center text-muted-foreground py-8">Loading tasks...</p>}
               {activeTasks.length === 0 && <p className="text-center text-muted-foreground py-8">No active tasks</p>}
               {activeTasks.map(task => (
                 <div key={task.id} className="flex items-start gap-3 py-3 px-3 rounded-md hover:bg-muted/50 group border-b last:border-0">
@@ -198,6 +227,7 @@ const Tasks = () => {
         <TabsContent value="completed">
           <Card>
             <CardContent className="pt-4 space-y-2">
+              {loading && <p className="text-center text-muted-foreground py-8">Loading tasks...</p>}
               {completedTasks.length === 0 && <p className="text-center text-muted-foreground py-8">No completed tasks</p>}
               {completedTasks.map(task => (
                 <div key={task.id} className="flex items-center gap-3 py-2 px-3 rounded-md hover:bg-muted/50 group">

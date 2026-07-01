@@ -30,32 +30,45 @@ const priorityStyles: Record<string, string> = {
 const Announcements = () => {
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState({ title: '', content: '', priority: 'normal' });
 
   const fetchAnnouncements = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
+    setLoading(true);
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user) {
+      setLoading(false);
+      return;
+    }
     const { data } = await supabase
       .from('announcements')
       .select('*')
       .eq('user_id', user.id)
       .order('created_at', { ascending: false });
     if (data) setAnnouncements(data as Announcement[]);
+    setLoading(false);
   };
 
   useEffect(() => { fetchAnnouncements(); }, []);
 
   const addAnnouncement = async () => {
     if (!form.title.trim() || !form.content.trim()) { toast.warning("Fill title and content"); return; }
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
+    setSubmitting(true);
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user) {
+      setSubmitting(false);
+      toast.error("You must be signed in to post announcements.");
+      return;
+    }
     const { error } = await supabase.from('announcements').insert({
       title: form.title,
       content: form.content,
       priority: form.priority,
       user_id: user.id,
     } as any);
-    if (error) { toast.error("Failed to post"); return; }
+    setSubmitting(false);
+    if (error) { toast.error(error.message); return; }
     toast.success("Announcement posted");
     setForm({ title: '', content: '', priority: 'normal' });
     setOpen(false);
@@ -63,7 +76,11 @@ const Announcements = () => {
   };
 
   const deleteAnnouncement = async (id: string) => {
-    await supabase.from('announcements').delete().eq('id', id);
+    const { error } = await supabase.from('announcements').delete().eq('id', id);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     toast.success("Deleted");
     fetchAnnouncements();
   };
@@ -102,12 +119,17 @@ const Announcements = () => {
                 </Select>
               </div>
             </div>
-            <Button onClick={addAnnouncement} className="w-full">Post Announcement</Button>
+            <Button onClick={addAnnouncement} className="w-full" disabled={submitting}>
+              {submitting ? "Posting..." : "Post Announcement"}
+            </Button>
           </DialogContent>
         </Dialog>
       </div>
 
       <div className="space-y-4">
+        {loading && (
+          <Card><CardContent className="py-12 text-center text-muted-foreground">Loading announcements...</CardContent></Card>
+        )}
         {announcements.length === 0 && (
           <Card><CardContent className="py-12 text-center text-muted-foreground">No announcements yet</CardContent></Card>
         )}
