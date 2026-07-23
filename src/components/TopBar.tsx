@@ -1,197 +1,114 @@
-import { useState, useEffect, useCallback } from "react";
-import { Bell, Search, Maximize, Minimize, Sun, Moon, LogOut, User, Settings, HelpCircle, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { SidebarTrigger } from "@/components/ui/sidebar";
+import { Button } from "@/components/ui/button";
 import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem,
-  DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { supabase } from "@/integrations/supabase/client";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { LogOut, Settings, User, ChevronDown } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import { useEffect, useState } from "react";
 
 export function TopBar() {
-  const [isFullscreen, setIsFullscreen] = useState(false);
-  const [isDark, setIsDark] = useState(() => document.documentElement.classList.contains("dark"));
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [userEmail, setUserEmail] = useState("");
   const navigate = useNavigate();
-  const { toast } = useToast();
+  const [userName, setUserName] = useState<string>("");
+  const [userEmail, setUserEmail] = useState<string>("");
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
-      setUserEmail(data.user?.email ?? "");
-    });
+    const loadUser = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      
+      setUserEmail(user.email || "");
+      
+      const { data } = await supabase
+        .from("profiles")
+        .select("display_name, avatar_url")
+        .eq("user_id", user.id)
+        .single();
+      
+      if (data) {
+        setUserName(data.display_name || user.email?.split("@")[0] || "User");
+        setAvatarUrl(data.avatar_url);
+      } else {
+        setUserName(user.email?.split("@")[0] || "User");
+      }
+    };
+    loadUser();
   }, []);
 
-  useEffect(() => {
-    const handler = () => setIsFullscreen(!!document.fullscreenElement);
-    document.addEventListener("fullscreenchange", handler);
-    return () => document.removeEventListener("fullscreenchange", handler);
-  }, []);
-
-  const toggleFullscreen = useCallback(() => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen();
-    } else {
-      document.exitFullscreen();
-    }
-  }, []);
-
-  const toggleTheme = useCallback(() => {
-    document.documentElement.classList.toggle("dark");
-    setIsDark((p) => !p);
-  }, []);
-
-  const handleLogout = useCallback(async () => {
+  const handleLogout = async () => {
     await supabase.auth.signOut();
-    toast({ title: "Signed out", description: "You have been logged out successfully." });
-  }, [toast]);
+    sessionStorage.removeItem('employee_session');
+    toast.success("Logged out successfully");
+    navigate('/auth');
+  };
 
-  const initials = userEmail
-    ? userEmail.split("@")[0].slice(0, 2).toUpperCase()
-    : "U";
-
-  const notifications = [
-    { text: "Payroll processed for February", time: "1h ago" },
-    { text: "3 leave requests pending approval", time: "2h ago" },
-    { text: "Document expiry alert: Work Visa", time: "5h ago" },
-  ];
+  const initials = userName
+    .split(" ")
+    .map(n => n[0])
+    .join("")
+    .toUpperCase()
+    .slice(0, 2);
 
   return (
-    <header className="h-14 border-b bg-card flex items-center justify-between px-4 shrink-0 sticky top-0 z-10 gap-2">
-      <div className="flex items-center gap-2">
-        <SidebarTrigger />
+    <header className="sticky top-0 z-40 flex h-16 shrink-0 items-center gap-4 border-b bg-gradient-to-r from-blue-600 to-indigo-700 px-6 text-white shadow-md">
+      <SidebarTrigger className="text-white hover:bg-white/20" />
+      
+      <div className="flex flex-1 items-center justify-between">
+        <h1 className="text-lg font-semibold text-white tracking-wide">Employee Biz Hub</h1>
+        
+        <div className="flex items-center gap-3">
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            onClick={() => navigate('/settings')}
+            className="text-white hover:bg-white/20 gap-2"
+          >
+            <Settings className="h-4 w-4" />
+            <span className="hidden sm:inline">Settings</span>
+          </Button>
 
-        {/* Search */}
-        {searchOpen ? (
-          <div className="relative flex items-center">
-            <Search className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search employees, tasks..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-8 w-48 md:w-64 h-9"
-              autoFocus
-              onKeyDown={(e) => {
-                if (e.key === "Escape") {
-                  setSearchOpen(false);
-                  setSearchQuery("");
-                }
-              }}
-            />
-            <Button variant="ghost" size="icon" className="h-8 w-8 ml-1" onClick={() => { setSearchOpen(false); setSearchQuery(""); }}>
-              <X className="h-4 w-4" />
-            </Button>
-          </div>
-        ) : (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button variant="ghost" size="icon" onClick={() => setSearchOpen(true)}>
-                <Search className="h-5 w-5" />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" className="flex items-center gap-2 text-white hover:bg-white/20 px-3 py-2">
+                <Avatar className="h-8 w-8 border-2 border-white/30">
+                  <AvatarImage src={avatarUrl || undefined} alt={userName} />
+                  <AvatarFallback className="bg-white/20 text-white text-xs font-bold">{initials}</AvatarFallback>
+                </Avatar>
+                <div className="hidden md:flex flex-col items-start text-left">
+                  <span className="text-sm font-medium text-white">{userName}</span>
+                  <span className="text-xs text-white/70">{userEmail}</span>
+                </div>
+                <ChevronDown className="h-4 w-4 text-white/70" />
               </Button>
-            </TooltipTrigger>
-            <TooltipContent>Search</TooltipContent>
-          </Tooltip>
-        )}
-      </div>
-
-      <div className="flex items-center gap-1">
-        {/* Help */}
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button variant="ghost" size="icon" onClick={() => toast({ title: "Help", description: "Visit the documentation or contact support." })}>
-              <HelpCircle className="h-5 w-5" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>Help</TooltipContent>
-        </Tooltip>
-
-        {/* Fullscreen */}
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button variant="ghost" size="icon" onClick={toggleFullscreen}>
-              {isFullscreen ? <Minimize className="h-5 w-5" /> : <Maximize className="h-5 w-5" />}
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>{isFullscreen ? "Exit Fullscreen" : "Fullscreen"}</TooltipContent>
-        </Tooltip>
-
-        {/* Theme Toggle */}
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button variant="ghost" size="icon" onClick={toggleTheme}>
-              {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>{isDark ? "Light Mode" : "Dark Mode"}</TooltipContent>
-        </Tooltip>
-
-        {/* Notifications */}
-        <DropdownMenu>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="relative">
-                  <Bell className="h-5 w-5" />
-                  <Badge className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-[10px]">
-                    {notifications.length}
-                  </Badge>
-                </Button>
-              </DropdownMenuTrigger>
-            </TooltipTrigger>
-            <TooltipContent>Notifications</TooltipContent>
-          </Tooltip>
-          <DropdownMenuContent align="end" className="w-72">
-            <DropdownMenuLabel>Notifications</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            {notifications.map((n, i) => (
-              <DropdownMenuItem key={i} className="flex flex-col items-start gap-1 cursor-pointer">
-                <span className="text-sm">{n.text}</span>
-                <span className="text-xs text-muted-foreground">{n.time}</span>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuLabel>My Account</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => navigate('/settings?tab=profile')} className="cursor-pointer">
+                <User className="h-4 w-4 mr-2" />
+                Profile
               </DropdownMenuItem>
-            ))}
-            <DropdownMenuSeparator />
-            <DropdownMenuItem className="text-center text-sm text-primary justify-center cursor-pointer" onClick={() => navigate("/announcements")}>
-              View all notifications
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-
-        {/* User Profile */}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="relative h-9 w-9 rounded-full">
-              <Avatar className="h-8 w-8">
-                <AvatarFallback className="bg-primary text-primary-foreground text-xs">{initials}</AvatarFallback>
-              </Avatar>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuLabel className="font-normal">
-              <div className="flex flex-col space-y-1">
-                <p className="text-sm font-medium leading-none">My Account</p>
-                <p className="text-xs text-muted-foreground truncate">{userEmail}</p>
-              </div>
-            </DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => navigate("/settings")} className="cursor-pointer">
-              <User className="mr-2 h-4 w-4" /> Profile
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => navigate("/settings")} className="cursor-pointer">
-              <Settings className="mr-2 h-4 w-4" /> Settings
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-destructive focus:text-destructive">
-              <LogOut className="mr-2 h-4 w-4" /> Sign Out
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+              <DropdownMenuItem onClick={() => navigate('/settings')} className="cursor-pointer">
+                <Settings className="h-4 w-4 mr-2" />
+                Settings
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-red-600">
+                <LogOut className="h-4 w-4 mr-2" />
+                Sign Out
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </div>
     </header>
   );

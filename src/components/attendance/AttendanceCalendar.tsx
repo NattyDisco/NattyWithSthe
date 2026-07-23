@@ -15,7 +15,7 @@ const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const statusCycle: (AttendanceStatus | null)[] = [null, 'P', 'A', 'S', 'L', 'H'];
 
 const AttendanceCalendar = () => {
-  const { employees } = useEmployees();
+  const { employees, companyId } = useEmployees();
   const [selectedEmployee, setSelectedEmployee] = useState('');
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear().toString());
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth().toString());
@@ -33,7 +33,7 @@ const AttendanceCalendar = () => {
 
   // Load attendance from DB when employee/month/year changes
   const loadAttendance = useCallback(async () => {
-    if (!selectedEmployee) return;
+    if (!selectedEmployee || !companyId) return;
     setLoading(true);
     try {
       const { data: { user } } = await supabase.auth.getUser();
@@ -45,8 +45,8 @@ const AttendanceCalendar = () => {
       const { data, error } = await supabase
         .from('attendance')
         .select('date, status')
+        .eq('company_id', companyId)
         .eq('employee_id', selectedEmployee)
-        .eq('user_id', user.id)
         .gte('date', startDate)
         .lte('date', endDate);
 
@@ -139,10 +139,10 @@ const AttendanceCalendar = () => {
       for (const record of records) {
         const { error } = await supabase
           .from('attendance')
-          .upsert(record, { onConflict: 'employee_id,date' })
+          .upsert({ ...record, company_id: companyId }, { onConflict: 'employee_id,date' })
           .select();
         if (error) {
-          await supabase.from('attendance').insert(record);
+          await supabase.from('attendance').insert({ ...record, company_id: companyId });
         }
       }
       toast.success(`Attendance saved for ${empName} — ${months[month]} ${year}`);

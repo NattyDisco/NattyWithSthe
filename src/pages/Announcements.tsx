@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
+import { useEmployees } from "@/context/EmployeeContext";
 import { Plus, Megaphone, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
@@ -28,6 +29,7 @@ const priorityStyles: Record<string, string> = {
 };
 
 const Announcements = () => {
+  const { companyId } = useEmployees();
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -44,13 +46,13 @@ const Announcements = () => {
     const { data } = await supabase
       .from('announcements')
       .select('*')
-      .eq('user_id', user.id)
+      .eq('company_id', companyId || '')
       .order('created_at', { ascending: false });
     if (data) setAnnouncements(data as Announcement[]);
     setLoading(false);
   };
 
-  useEffect(() => { fetchAnnouncements(); }, []);
+  useEffect(() => { fetchAnnouncements(); }, [companyId]);
 
   const addAnnouncement = async () => {
     if (!form.title.trim() || !form.content.trim()) { toast.warning("Fill title and content"); return; }
@@ -62,6 +64,7 @@ const Announcements = () => {
       return;
     }
     const { error } = await supabase.from('announcements').insert({
+      company_id: companyId,
       title: form.title,
       content: form.content,
       priority: form.priority,
@@ -76,7 +79,7 @@ const Announcements = () => {
   };
 
   const deleteAnnouncement = async (id: string) => {
-    const { error } = await supabase.from('announcements').delete().eq('id', id);
+    const { error } = await supabase.from('announcements').delete().eq('company_id', companyId || '').eq('id', id);
     if (error) {
       toast.error(error.message);
       return;

@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
+import { useEmployees } from "@/context/EmployeeContext";
 import { Plus, Trash2, ListTodo, CheckCircle, Clock } from "lucide-react";
 import { toast } from "sonner";
 
@@ -35,6 +36,7 @@ interface TaskRecord {
 }
 
 const Tasks = () => {
+  const { companyId } = useEmployees();
   const [tasks, setTasks] = useState<TaskRecord[]>([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -49,7 +51,7 @@ const Tasks = () => {
       return;
     }
 
-    const { data, error } = await supabase.from('tasks').select('*').eq('user_id', user.id).order('created_at', { ascending: false });
+    const { data, error } = await supabase.from('tasks').select('*').eq('company_id', companyId || '').order('created_at', { ascending: false });
     if (error) {
       toast.error(error.message);
     } else if (data) {
@@ -58,7 +60,7 @@ const Tasks = () => {
     setLoading(false);
   };
 
-  useEffect(() => { fetchTasks(); }, []);
+  useEffect(() => { fetchTasks(); }, [companyId]);
 
   const addTask = async () => {
     if (!form.title.trim()) { toast.warning("Enter a task title"); return; }
@@ -71,6 +73,7 @@ const Tasks = () => {
     }
 
     const { error } = await supabase.from('tasks').insert({
+      company_id: companyId,
       title: form.title,
       description: form.description || null,
       priority: form.priority,
@@ -88,7 +91,7 @@ const Tasks = () => {
   };
 
   const toggleTask = async (id: string, completed: boolean) => {
-    const { error } = await supabase.from('tasks').update({ completed: !completed }).eq('id', id);
+    const { error } = await supabase.from('tasks').update({ completed: !completed }).eq('company_id', companyId || '').eq('id', id);
     if (error) {
       toast.error(error.message);
       return;
@@ -97,7 +100,7 @@ const Tasks = () => {
   };
 
   const deleteTask = async (id: string) => {
-    const { error } = await supabase.from('tasks').delete().eq('id', id);
+    const { error } = await supabase.from('tasks').delete().eq('company_id', companyId || '').eq('id', id);
     if (error) {
       toast.error(error.message);
       return;

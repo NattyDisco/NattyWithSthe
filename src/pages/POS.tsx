@@ -17,6 +17,7 @@ import {
 import { lookupVipByPhone, VipCustomer } from "@/hooks/useVipCustomers";
 import { getPosSettings, getExpiryStatus } from "@/lib/posSettings";
 import { useSystemSettings } from "@/context/SystemSettingsContext";
+import { useEmployees } from "@/context/EmployeeContext";
 
 interface CartItem { product: Product; qty: number; discount: number; }
 interface Sale {
@@ -33,9 +34,10 @@ interface Sale {
 const POS = () => {
   const queryClient = useQueryClient();
   const { settings: sysSettings } = useSystemSettings();
+  const { companyId } = useEmployees();
   const TAX_RATE = (sysSettings.taxRate || 0) / 100;
   const CUR = sysSettings.currencySymbol;
-  const { products, addProduct, updateProduct, deleteProduct, setStock, refresh: refreshProducts } = useProducts();
+  const { products, addProduct, updateProduct, deleteProduct, setStock, refresh: refreshProducts } = useProducts(companyId);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [search, setSearch] = useState("");
   const [sales, setSales] = useState<Sale[]>([]);
@@ -200,6 +202,7 @@ const POS = () => {
     const { data: saleRow, error: saleErr } = await supabase
       .from("sales")
       .insert({
+        company_id: companyId,
         user_id: user.id,
         sale_number: saleNumber,
         subtotal,
@@ -224,6 +227,7 @@ const POS = () => {
       const lineTotal = c.product.price * c.qty;
       const afterDiscount = lineTotal - lineTotal * (c.discount / 100);
       return {
+        company_id: companyId,
         sale_id: saleRow.id,
         product_name: c.product.name,
         quantity: c.qty,
@@ -274,8 +278,10 @@ const POS = () => {
       await supabase
         .from("vip_customers")
         .update({ points: newPoints, total_spent: newTotal })
+        .eq("company_id", companyId || '')
         .eq("id", vip.id);
       await supabase.from("vip_transactions").insert({
+        company_id: companyId,
         user_id: user.id,
         vip_customer_id: vip.id,
         sale_id: saleRow.id,

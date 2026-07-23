@@ -1,22 +1,17 @@
-import { SidebarProvider } from "@/components/ui/sidebar";
-import { AppSidebar } from "@/components/AppSidebar";
-import { TopBar } from "@/components/TopBar";
+import { Outlet } from "react-router-dom";
+import { AppSidebar } from "./AppSidebar";
+import { TopBar } from "./TopBar";
 
-export function Layout({ children }: { children: React.ReactNode }) {
+export const Layout = () => {
   return (
-    <SidebarProvider>
-      <div className="min-h-screen min-h-[100dvh] flex w-full">
-        <AppSidebar />
-        <div className="flex-1 flex flex-col min-w-0">
-          <TopBar />
-          <main className="flex-1 p-4 md:p-6 overflow-auto">
-            {children}
-          </main>
-          <footer className="border-t bg-card px-6 py-3 text-center text-sm text-muted-foreground shrink-0">
-            © 2025 HR Management System. All rights reserved.
-          </footer>
-        </div>
+    <div className="flex h-screen w-full">
+      <AppSidebar />
+      <div className="flex flex-1 flex-col overflow-hidden">
+        <TopBar />
+        <main className="flex-1 overflow-y-auto p-6 bg-background">
+          <Outlet />
+        </main>
       </div>
-    </SidebarProvider>
+    </div>
   );
-}
+};

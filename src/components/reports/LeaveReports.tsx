@@ -7,6 +7,7 @@ import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Toolti
 import { CalendarOff, CheckCircle, Clock, XCircle, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
+import { useEmployees } from "@/context/EmployeeContext";
 
 interface LeaveRequest {
   id: string;
@@ -21,6 +22,7 @@ interface LeaveRequest {
 const COLORS = ["hsl(var(--warning))", "hsl(var(--success))", "hsl(var(--destructive))", "hsl(var(--info))"];
 
 const LeaveReports = () => {
+  const { companyId } = useEmployees();
   const [leaves, setLeaves] = useState<LeaveRequest[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -28,12 +30,12 @@ const LeaveReports = () => {
     const fetch = async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
-      const { data } = await supabase.from('leave_requests').select('*').eq('user_id', user.id).order('created_at', { ascending: false });
+      const { data } = await supabase.from('leave_requests').select('*').eq('company_id', companyId || '').order('created_at', { ascending: false });
       if (data) setLeaves(data);
       setLoading(false);
     };
     fetch();
-  }, []);
+  }, [companyId]);
 
   const pending = leaves.filter(l => l.status === 'pending').length;
   const approved = leaves.filter(l => l.status === 'approved').length;

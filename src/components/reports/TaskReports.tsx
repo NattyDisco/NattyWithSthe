@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { ListTodo, CheckCircle, Clock, AlertTriangle, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useEmployees } from "@/context/EmployeeContext";
 
 interface Task {
   id: string;
@@ -20,6 +21,7 @@ interface Task {
 const COLORS = ["hsl(var(--success))", "hsl(var(--warning))", "hsl(var(--destructive))", "hsl(var(--info))", "hsl(var(--primary))"];
 
 const TaskReports = () => {
+  const { companyId } = useEmployees();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -27,12 +29,12 @@ const TaskReports = () => {
     const fetch = async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
-      const { data } = await supabase.from('tasks').select('id, title, priority, category, completed, assigned_to, due_date').eq('user_id', user.id);
+      const { data } = await supabase.from('tasks').select('id, title, priority, category, completed, assigned_to, due_date').eq('company_id', companyId || '');
       if (data) setTasks(data);
       setLoading(false);
     };
     fetch();
-  }, []);
+  }, [companyId]);
 
   const completed = tasks.filter(t => t.completed).length;
   const pending = tasks.filter(t => !t.completed).length;

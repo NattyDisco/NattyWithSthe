@@ -1,175 +1,250 @@
-import {
-  createContext,
-  useContext,
-  useState,
-  useEffect,
-  type ReactNode,
-} from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { supabase, anonSupabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
-import { supabase } from "@/integrations/supabase/client";
-import { Employee } from "@/data/mockData";
-import type { Database } from "@/integrations/supabase/types";
+export interface Employee {
+  id: string;
+  name: string;
+  department: string;
+  position: string;
+  email?: string | null;
+  phone: string;
+  joinDate: string;
+  salary: number;
+  employee_id?: string | null;
+  status?: string;
+  photo_url?: string | null;
+  user_id?: string | null;
+  branch_id?: string | null;
+  created_at?: string;
+  company_id?: string | null;
+}
+
+interface EmployeeInput {
+  name: string;
+  department: string;
+  position: string;
+  email?: string | null;
+  phone: string;
+  joinDate: string;
+  salary: number;
+  employee_id?: string | null;
+  status?: string;
+  photo_url?: string | null;
+  branch_id?: string | null;
+}
 
 interface EmployeeContextType {
   employees: Employee[];
   loading: boolean;
-  addEmployee: (emp: Omit<Employee, "id">) => Promise<void>;
-  updateEmployee: (emp: Employee) => Promise<void>;
+  companyId: string | null;
+  addEmployee: (employee: EmployeeInput) => Promise<void>;
+  updateEmployee: (employee: Employee) => Promise<void>;
   deleteEmployee: (id: string) => Promise<void>;
   refreshEmployees: () => Promise<void>;
 }
 
-const EmployeeContext = createContext<EmployeeContextType | null>(null);
+const EmployeeContext = createContext<EmployeeContextType | undefined>(undefined);
 
-type EmployeeRow = Database["public"]["Tables"]["employees"]["Row"];
-
-const mapEmployeeRow = (row: EmployeeRow): Employee => ({
-  id: row.id,
-  name: row.name,
-  department: row.department,
-  position: row.position,
-  email: row.email,
-  phone: row.phone,
-  joinDate: row.join_date,
-  salary: row.salary,
-});
-
-const getCurrentUserId = async () => {
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-
-  if (error) {
-    throw new Error(error.message);
-  }
-
-  if (!user) {
-    throw new Error("You must be signed in to manage employees.");
-  }
-
-  return user.id;
-};
-
-export function EmployeeProvider({ children }: { children: ReactNode }) {
+export const EmployeeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [employees, setEmployees] = useState<Employee[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [companyId, setCompanyId] = useState<string | null>(null);
 
-  // LOAD EMPLOYEES FROM SUPABASE
-  const fetchEmployees = async () => {
-    setLoading(true);
-
-    const { data, error } = await supabase
-      .from("employees")
-      .select("*")
-      .order("created_at", { ascending: false });
-
-    if (error) {
-      console.error("Error loading employees:", error.message);
-    } else {
-      setEmployees((data || []).map(mapEmployeeRow));
-    }
-
-    setLoading(false);
-  };
-
-  // PUBLIC REFRESH FUNCTION
-  const refreshEmployees = async () => {
-    await fetchEmployees();
-  };
-
-  // RUN ON START
-  useEffect(() => {
-    fetchEmployees();
+  const getCompanyId = useCallback(async (): Promise<string | null> => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return null;
+    
+    const { data: roles } = await supabase
+      .from("user_roles")
+      .select("company_id")
+      .eq("user_id", user.id)
+      .limit(1);
+    
+    return roles && roles.length > 0 ? roles[0].company_id : null;
   }, []);
 
-  // ADD EMPLOYEE
-  const addEmployee = async (emp: Omit<Employee, "id">) => {
-    const userId = await getCurrentUserId();
+  const fetchEmployees = useCallback(async () => {
+    try {
+      setLoading(true);
+      const cid = await getCompanyId();
+      if (!cid) { setEmployees([]); setLoading(false); return; }
+      setCompanyId(cid);
 
-    const { data, error } = await supabase
-      .from("employees")
-      .insert([
-        {
-          name: emp.name,
-          department: emp.department,
-          position: emp.position,
-          email: emp.email,
-          phone: emp.phone,
-          join_date: emp.joinDate,
-          salary: emp.salary,
-          user_id: userId,
-        },
-      ])
-      .select()
-      .single();
+      const { data, error } = await anonSupabase
+        .from('employees')
+        .select('*')
+        .eq('company_id', cid)
+        .order('created_at', { ascending: false });
 
-    if (error) {
-      console.error("Add employee error:", error.message);
-      throw new Error(error.message);
-    }
+      if (error) throw error;
 
-    setEmployees((prev) => [mapEmployeeRow(data), ...prev]);
-  };
-
-  // UPDATE EMPLOYEE
-  const updateEmployee = async (emp: Employee) => {
-    const { error } = await supabase
-      .from("employees")
-      .update({
+      const mappedEmployees: Employee[] = (data || []).map(emp => ({
+        id: emp.id,
         name: emp.name,
         department: emp.department,
         position: emp.position,
         email: emp.email,
         phone: emp.phone,
-        join_date: emp.joinDate,
-        salary: emp.salary,
-      })
-      .eq("id", emp.id);
+        joinDate: emp.join_date,
+        salary: emp.salary || 0,
+        employee_id: emp.employee_id,
+        status: emp.status,
+        photo_url: emp.photo_url,
+        user_id: emp.user_id,
+        branch_id: emp.branch_id,
+        created_at: emp.created_at,
+        company_id: emp.company_id,
+      }));
 
-    if (error) {
-      console.error("Update employee error:", error.message);
-      throw new Error(error.message);
+      setEmployees(mappedEmployees);
+    } catch (error) {
+      console.error('Error fetching employees:', error);
+      toast.error('Failed to load employees');
+    } finally {
+      setLoading(false);
     }
+  }, [getCompanyId]);
 
-    setEmployees((prev) =>
-      prev.map((e) => (e.id === emp.id ? emp : e))
-    );
+  useEffect(() => {
+    fetchEmployees();
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session) {
+        fetchEmployees();
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, [fetchEmployees]);
+
+  const addEmployee = async (employee: EmployeeInput) => {
+    try {
+      const cid = await getCompanyId();
+      if (!cid) throw new Error("No company context");
+
+      const { data, error } = await supabase
+        .from('employees')
+        .insert({
+          company_id: cid,
+          name: employee.name,
+          department: employee.department,
+          position: employee.position,
+          email: employee.email || null,
+          phone: employee.phone,
+          join_date: employee.joinDate,
+          salary: employee.salary,
+          employee_id: employee.employee_id || null,
+          status: employee.status || 'active',
+          photo_url: employee.photo_url || null,
+          branch_id: employee.branch_id || null,
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      const newEmployee: Employee = {
+        id: data.id,
+        name: data.name,
+        department: data.department,
+        position: data.position,
+        email: data.email,
+        phone: data.phone,
+        joinDate: data.join_date,
+        salary: data.salary || 0,
+        employee_id: data.employee_id,
+        status: data.status,
+        photo_url: data.photo_url,
+        user_id: data.user_id,
+        branch_id: data.branch_id,
+        created_at: data.created_at,
+        company_id: data.company_id,
+      };
+
+      setEmployees(prev => [newEmployee, ...prev]);
+    } catch (error) {
+      console.error('Error adding employee:', error);
+      throw error;
+    }
   };
 
-  // DELETE EMPLOYEE
-  const deleteEmployee = async (id: string) => {
-    const { error } = await supabase
-      .from("employees")
-      .delete()
-      .eq("id", id);
+  const updateEmployee = async (employee: Employee) => {
+    try {
+      const { error } = await supabase
+        .from('employees')
+        .update({
+          name: employee.name,
+          department: employee.department,
+          position: employee.position,
+          email: employee.email || null,
+          phone: employee.phone,
+          join_date: employee.joinDate,
+          salary: employee.salary,
+          employee_id: employee.employee_id || null,
+          status: employee.status || 'active',
+          photo_url: employee.photo_url || null,
+          branch_id: employee.branch_id || null,
+        })
+        .eq('company_id', employee.company_id || '')
+        .eq('id', employee.id);
 
-    if (error) {
-      console.error("Delete employee error:", error.message);
-      throw new Error(error.message);
+      if (error) throw error;
+
+      setEmployees(prev => 
+        prev.map(emp => emp.id === employee.id ? employee : emp)
+      );
+    } catch (error) {
+      console.error('Error updating employee:', error);
+      throw error;
     }
+  };
 
-    setEmployees((prev) => prev.filter((e) => e.id !== id));
+  const deleteEmployee = async (id: string) => {
+    try {
+      const cid = await getCompanyId();
+      if (!cid) throw new Error("No company context");
+
+      const { error } = await supabase
+        .from('employees')
+        .delete()
+        .eq('company_id', cid)
+        .eq('id', id);
+
+      if (error) throw error;
+
+      setEmployees(prev => prev.filter(emp => emp.id !== id));
+    } catch (error) {
+      console.error('Error deleting employee:', error);
+      throw error;
+    }
+  };
+
+  const refreshEmployees = async () => {
+    await fetchEmployees();
+  };
+
+  const value = {
+    employees,
+    loading,
+    companyId,
+    addEmployee,
+    updateEmployee,
+    deleteEmployee,
+    refreshEmployees,
   };
 
   return (
-    <EmployeeContext.Provider
-      value={{
-        employees,
-        loading,
-        addEmployee,
-        updateEmployee,
-        deleteEmployee,
-        refreshEmployees,
-      }}
-    >
+    <EmployeeContext.Provider value={value}>
       {children}
     </EmployeeContext.Provider>
   );
-}
+};
 
 export const useEmployees = () => {
-  const ctx = useContext(EmployeeContext);
-  if (!ctx) throw new Error("useEmployees must be used within EmployeeProvider");
-  return ctx;
+  const context = useContext(EmployeeContext);
+  if (!context) {
+    throw new Error("useEmployees must be used within an EmployeeProvider");
+  }
+  return context;
 };

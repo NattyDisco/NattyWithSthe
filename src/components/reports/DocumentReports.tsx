@@ -7,6 +7,7 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { FileText, AlertTriangle, CheckCircle, XCircle, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format, differenceInCalendarDays } from "date-fns";
+import { useEmployees } from "@/context/EmployeeContext";
 
 interface Doc {
   id: string;
@@ -26,6 +27,7 @@ const getStatus = (expiryDate: string) => {
 };
 
 const DocumentReports = () => {
+  const { companyId } = useEmployees();
   const [docs, setDocs] = useState<Doc[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -33,12 +35,12 @@ const DocumentReports = () => {
     const fetch = async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
-      const { data } = await supabase.from('documents').select('id, name, type, expiry_date, registered_date').eq('user_id', user.id);
+      const { data } = await supabase.from('documents').select('id, name, type, expiry_date, registered_date').eq('company_id', companyId || '');
       if (data) setDocs(data);
       setLoading(false);
     };
     fetch();
-  }, []);
+  }, [companyId]);
 
   const valid = docs.filter(d => differenceInCalendarDays(new Date(d.expiry_date), new Date()) > 30).length;
   const expiring = docs.filter(d => { const days = differenceInCalendarDays(new Date(d.expiry_date), new Date()); return days >= 0 && days <= 30; }).length;

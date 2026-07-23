@@ -21,7 +21,7 @@ interface Row {
 const today = () => new Date().toISOString().slice(0, 10);
 
 const CheckInOut = () => {
-  const { employees } = useEmployees();
+  const { employees, companyId } = useEmployees();
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -30,7 +30,8 @@ const CheckInOut = () => {
     const { data, error } = await supabase
       .from("attendance")
       .select("id,employee_id,date,check_in,check_out,hours_worked,status")
-      .eq("date", today());
+      .eq("date", today())
+      .eq("company_id", companyId || "");
     if (error) {
       toast.error(error.message);
       setRows([]);
@@ -60,7 +61,7 @@ const CheckInOut = () => {
       }
     } else {
       const { error } = await supabase.from("attendance").insert({
-        user_id: u.user.id, employee_id: empId, date: today(), check_in: now, status: "P",
+        company_id: companyId, user_id: u.user.id, employee_id: empId, date: today(), check_in: now, status: "P",
       });
       if (error) {
         toast.error(error.message);

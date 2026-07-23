@@ -9,6 +9,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
   throw new Error("Missing Supabase environment variables")
 }
 
+// Authenticated client — used for Super Admin (email/password) auth.
 export const supabase = createClient<Database>(
   SUPABASE_URL,
   SUPABASE_ANON_KEY,
@@ -18,6 +19,25 @@ export const supabase = createClient<Database>(
       persistSession: true,
       autoRefreshToken: true,
       detectSessionInUrl: true,
+    },
+  }
+)
+
+// Anon client — used for employee login lookups directly against the
+// employees table. Employees do NOT have Supabase Auth accounts, so
+// their login must run with the anon key (RLS grants anon SELECT on
+// employees). It does not persist a session.
+// Note: unique storageKey avoids "Multiple GoTrueClient instances detected"
+// when both `supabase` and `anonSupabase` coexist in the same context.
+export const anonSupabase = createClient<Database>(
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY,
+  {
+    auth: {
+      storageKey: 'anon-auth',
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
     },
   }
 )

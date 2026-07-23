@@ -8,10 +8,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Badge } from "@/components/ui/badge";
 import { useBranches } from "@/hooks/useBranches";
 import { useUserRole } from "@/hooks/useUserRole";
+import { useEmployees } from "@/context/EmployeeContext";
 import { Building2, Plus, Trash2, Check } from "lucide-react";
 
 const BranchesSection = () => {
-  const { branches, addBranch, deleteBranch, activeBranchId, setActiveBranchId } = useBranches();
+  const { companyId } = useEmployees();
+  const { branches, addBranch, deleteBranch, activeBranchId, setActiveBranchId } = useBranches(companyId);
   const { isAdmin } = useUserRole();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");

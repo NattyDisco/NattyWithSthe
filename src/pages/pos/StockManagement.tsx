@@ -22,6 +22,7 @@ import {
   Plus, Edit, Trash2, Package, AlertTriangle, ArrowUpDown, Search, DollarSign, CalendarClock, Bell, Tag,
 } from "lucide-react";
 import { getPosSettings, getExpiryStatus, daysUntilExpiry } from "@/lib/posSettings";
+import { useEmployees } from "@/context/EmployeeContext";
 
 const CUR = "M";
 const LOW_STOCK_THRESHOLD = 10;
@@ -44,7 +45,8 @@ const emptyForm: ProductInput = {
 };
 
 const StockManagement = () => {
-  const { products, loading, addProduct, updateProduct, deleteProduct, setStock } = useProducts();
+  const { companyId } = useEmployees();
+  const { products, loading, addProduct, updateProduct, deleteProduct, setStock } = useProducts(companyId);
 
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");

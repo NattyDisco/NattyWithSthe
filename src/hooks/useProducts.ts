@@ -44,16 +44,15 @@ const toRow = (p: ProductInput) => ({
   expiry_date: p.expiryDate || null,
 });
 
-export const useProducts = () => {
+export const useProducts = (companyId?: string | null) => {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from("products")
-      .select("*")
-      .order("name", { ascending: true });
+    let q = supabase.from("products").select("*");
+    if (companyId) q = q.eq("company_id", companyId);
+    const { data, error } = await q.order("name", { ascending: true });
     if (error) {
       toast({ title: "Failed to load products", description: error.message, variant: "destructive" });
       setLoading(false);
@@ -61,11 +60,15 @@ export const useProducts = () => {
     }
     setProducts((data ?? []).map(fromRow));
     setLoading(false);
-  }, []);
+  }, [companyId]);
 
   useEffect(() => { refresh(); }, [refresh]);
 
   const addProduct = async (input: ProductInput) => {
+    if (!companyId) {
+      toast({ title: "No company context", variant: "destructive" });
+      return null;
+    }
     const { data: userRes } = await supabase.auth.getUser();
     if (!userRes.user) {
       toast({ title: "Not signed in", variant: "destructive" });
@@ -73,7 +76,7 @@ export const useProducts = () => {
     }
     const { data, error } = await supabase
       .from("products")
-      .insert({ ...toRow(input), user_id: userRes.user.id })
+      .insert({ ...toRow(input), company_id: companyId, user_id: userRes.user.id })
       .select("*")
       .single();
     if (error) {
@@ -99,6 +102,7 @@ export const useProducts = () => {
     const { data, error } = await supabase
       .from("products")
       .update(patch)
+      .eq("company_id", companyId || '')
       .eq("id", id)
       .select("*")
       .single();
@@ -113,7 +117,7 @@ export const useProducts = () => {
   };
 
   const deleteProduct = async (id: string) => {
-    const { error } = await supabase.from("products").delete().eq("id", id);
+    const { error } = await supabase.from("products").delete().eq("company_id", companyId || '').eq("id", id);
     if (error) {
       toast({ title: "Delete failed", description: error.message, variant: "destructive" });
       return false;

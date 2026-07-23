@@ -45,7 +45,7 @@ interface LeaveRecord {
 }
 
 const LeaveRequests = () => {
-  const { employees } = useEmployees();
+  const { employees, companyId } = useEmployees();
   const [requests, setRequests] = useState<LeaveRecord[]>([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -63,7 +63,7 @@ const LeaveRequests = () => {
     const { data } = await supabase
       .from('leave_requests')
       .select('*')
-      .eq('user_id', user.id)
+      .eq('company_id', companyId || '')
       .order('created_at', { ascending: false });
     if (data) setRequests(data);
   };
@@ -81,6 +81,7 @@ const LeaveRequests = () => {
     const emp = employees.find(e => e.id === form.employee_id);
     setLoading(true);
     const { error } = await supabase.from('leave_requests').insert({
+      company_id: companyId,
       employee_id: form.employee_id,
       employee_name: emp?.name || 'Unknown',
       type: form.type,
@@ -99,7 +100,7 @@ const LeaveRequests = () => {
   };
 
   const updateStatus = async (id: string, status: 'approved' | 'rejected') => {
-    const { error } = await supabase.from('leave_requests').update({ status }).eq('id', id);
+    const { error } = await supabase.from('leave_requests').update({ status }).eq('company_id', companyId || '').eq('id', id);
     if (error) { toast.error("Failed to update"); return; }
     toast.success(`Leave ${status}`);
     fetchLeaves();

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
+import { useEmployees } from "@/context/EmployeeContext";
 import { Plus, Search, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import DocumentSummary from "@/components/documents/DocumentSummary";
@@ -13,6 +14,7 @@ import DocumentForm from "@/components/documents/DocumentForm";
 const docTypes = ["License", "Visa", "Insurance", "Contract", "Permit", "Certificate", "Other"];
 
 const Documents = () => {
+  const { companyId } = useEmployees();
   const [docs, setDocs] = useState<DocRecord[]>([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -31,7 +33,7 @@ const Documents = () => {
       setLoading(false);
       return;
     }
-    const { data, error } = await supabase.from('documents').select('*').eq('user_id', user.id).order('expiry_date', { ascending: true });
+    const { data, error } = await supabase.from('documents').select('*').eq('company_id', companyId || '').order('expiry_date', { ascending: true });
     if (error) {
       toast.error(error.message);
     } else if (data) {
@@ -40,7 +42,7 @@ const Documents = () => {
     setLoading(false);
   };
 
-  useEffect(() => { fetchDocs(); }, []);
+  useEffect(() => { fetchDocs(); }, [companyId]);
 
   const filteredDocs = useMemo(() => {
     return docs.filter(d => {
@@ -114,16 +116,17 @@ const Documents = () => {
         notes: form.notes || null,
       };
       if (file_url) updateData.file_url = file_url;
-      const { error } = await supabase.from('documents').update(updateData).eq('id', editingId);
+      const { error } = await supabase.from('documents').update(updateData).eq('company_id', companyId || '').eq('id', editingId);
       setUploading(false);
       if (error) { toast.error("Failed to update"); return; }
       toast.success("Document updated");
     } else {
       const { error } = await supabase.from('documents').insert({
+        company_id: companyId,
         name: form.name, type: form.type,
         registered_date: form.registered_date, expiry_date: form.expiry_date,
         file_url, user_id: user.id, notes: form.notes || null,
-      } as Record<string, unknown>);
+      });
       setUploading(false);
       if (error) { toast.error("Failed to add document"); return; }
       toast.success("Document added");
@@ -135,7 +138,7 @@ const Documents = () => {
   };
 
   const handleDelete = async (id: string) => {
-    const { error } = await supabase.from('documents').delete().eq('id', id);
+    const { error } = await supabase.from('documents').delete().eq('company_id', companyId || '').eq('id', id);
     if (error) { toast.error("Failed to delete"); return; }
     toast.success("Document deleted");
     fetchDocs();
