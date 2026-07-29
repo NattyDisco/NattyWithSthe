@@ -18,7 +18,6 @@ const Auth = () => {
 
   // Employee fields
   const [employeeId, setEmployeeId] = useState("");
-  const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
 
   // Admin fields
@@ -52,6 +51,11 @@ const Auth = () => {
     setLoginError(null);
 
     try {
+      if (!employeeId.trim()) {
+        setLoginError("Employee number is required.");
+        setLoading(false);
+        return;
+      }
       if (!phone.trim()) {
         setLoginError("Phone number is required.");
         setLoading(false);
@@ -61,23 +65,11 @@ const Auth = () => {
       // Normalize phone for comparison (digits only).
       const normalizedPhone = phone.replace(/\D/g, "");
 
-      let query = anonSupabase
+      const { data, error } = await anonSupabase
         .from("employees")
-        .select("id, name, department, position, employee_id, phone, status, company_id");
-
-      if (employeeId.trim()) {
-        // Match by employee code (allow partial codes too).
-        query = query.ilike("employee_id", `%${employeeId.trim()}%`);
-      } else if (fullName.trim()) {
-        // Substring match so "Thapelo" finds "Thapelo Moeketsi".
-        query = query.ilike("name", `%${fullName.trim()}%`);
-      } else {
-        setLoginError("Enter your Employee ID or Full Name.");
-        setLoading(false);
-        return;
-      }
-
-      const { data, error } = await query.limit(50);
+        .select("id, name, department, position, employee_id, phone, status, company_id")
+        .eq("employee_id", employeeId.trim())
+        .limit(10);
 
       if (error) {
         console.error("Employee lookup error:", error);
@@ -93,6 +85,12 @@ const Auth = () => {
 
       if (matches.length === 0) {
         setLoginError("No employee found with those details.");
+        setLoading(false);
+        return;
+      }
+
+      if (matches.length > 1) {
+        setLoginError("Multiple employees matched these details. Please contact your administrator.");
         setLoading(false);
         return;
       }
@@ -253,20 +251,12 @@ const Auth = () => {
           {mode === "login" && loginType === "employee" && (
             <form onSubmit={handleEmployeeLogin} className="space-y-4">
               <div className="space-y-2">
-                <Label>Employee ID</Label>
+                <Label>Employee Number</Label>
                 <Input
                   value={employeeId}
                   onChange={(e) => setEmployeeId(e.target.value)}
-                  placeholder="e.g. EMP-1234"
-                />
-              </div>
-              <div className="text-center text-xs text-muted-foreground">— or —</div>
-              <div className="space-y-2">
-                <Label>Full Name</Label>
-                <Input
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="e.g. John Doe"
+                  placeholder="e.g. 10234"
+                  required
                 />
               </div>
               <div className="space-y-2">
@@ -288,7 +278,7 @@ const Auth = () => {
                 {loading ? "Signing in..." : "Sign In"}
               </Button>
               <p className="text-xs text-center text-muted-foreground">
-                Sign in with your Employee ID + Phone, or Full Name + Phone.
+                Sign in with your Employee Number + Phone.
               </p>
             </form>
           )}

@@ -23,6 +23,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import attendanceBg from "@/assets/dashboard-hero.jpg";
 
 const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const YEARS = Array.from({ length: 2050 - 2010 + 1 }, (_, i) => 2010 + i);
@@ -162,7 +163,16 @@ export default function EmployeeAttendance() {
   if (!session) return null;
 
   return (
-    <div className="space-y-6">
+    <div className="relative">
+      {/* Full-screen background */}
+      <div
+        className="fixed inset-0 z-0 bg-cover bg-center"
+        style={{ backgroundImage: `url(${attendanceBg})` }}
+        aria-hidden="true"
+      />
+      <div className="fixed inset-0 z-0 bg-black/40" aria-hidden="true" />
+
+      <div className="relative z-10 space-y-6 rounded-2xl border border-border/50 bg-background/75 backdrop-blur-sm p-4 sm:p-6">
       <PageHeader
         title="My Attendance"
         subtitle="View your complete attendance history. You are in read-only mode."
@@ -305,6 +315,7 @@ export default function EmployeeAttendance() {
           </Table>
         </div>
       </SectionCard>
+      </div>
     </div>
   );
 }
