@@ -165,26 +165,62 @@ export async function applyLeave(input: {
   if (error) throw error;
 }
 
-// Compute simple leave balance based on policy (annual entitlement 21 days).
-export function computeLeaveBalance(leaves: LeaveRow[]) {
-  const entitled = 21;
+export interface LeaveBalance {
+  entitled: number;
+  sickEntitled: number;
+  sickUsed: number;
+  sickPending: number;
+  sickRemaining: number;
+  annualUsed: number;
+  annualPending: number;
+  annualRemaining: number;
+  used: number;
+  pending: number;
+  remaining: number;
+}
+
+// Compute leave balance with separate sick/annual tracking.
+// Annual leave entitlement is 21 days. Sick leave entitlement is 10 days.
+export function computeLeaveBalance(leaves: LeaveRow[]): LeaveBalance {
+  const annualEntitled = 21;
+  const sickEntitled = 10;
   const daysBetween = (a: string, b: string) => {
     const d1 = new Date(a).getTime();
     const d2 = new Date(b).getTime();
     return Math.max(1, Math.round((d2 - d1) / 86400000) + 1);
   };
-  let used = 0;
-  let pending = 0;
+  let annualUsed = 0;
+  let annualPending = 0;
+  let sickUsed = 0;
+  let sickPending = 0;
+  let otherUsed = 0;
+  let otherPending = 0;
   for (const l of leaves) {
     const days = daysBetween(l.start_date, l.end_date);
-    if (l.status === "approved") used += days;
-    else if (l.status === "pending") pending += days;
+    if (l.status === "approved") {
+      if (l.type === "sick") sickUsed += days;
+      else if (l.type === "annual") annualUsed += days;
+      else otherUsed += days;
+    } else if (l.status === "pending") {
+      if (l.type === "sick") sickPending += days;
+      else if (l.type === "annual") annualPending += days;
+      else otherPending += days;
+    }
   }
+  const totalUsed = annualUsed + sickUsed + otherUsed;
+  const totalPending = annualPending + sickPending + otherPending;
   return {
-    entitled,
-    used,
-    pending,
-    remaining: Math.max(0, entitled - used),
+    entitled: annualEntitled + sickEntitled,
+    sickEntitled,
+    sickUsed,
+    sickPending,
+    sickRemaining: Math.max(0, sickEntitled - sickUsed),
+    annualUsed,
+    annualPending,
+    annualRemaining: Math.max(0, annualEntitled - annualUsed),
+    used: totalUsed,
+    pending: totalPending,
+    remaining: Math.max(0, annualEntitled - annualUsed) + Math.max(0, sickEntitled - sickUsed),
   };
 }
 

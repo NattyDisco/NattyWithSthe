@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -6,11 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { toast } from "sonner";
-import { CheckCircle2, AlertCircle, Loader2, KeyRound } from "lucide-react";
+import { CheckCircle2, AlertCircle, Loader2, KeyRound, ArrowLeft } from "lucide-react";
+import { PageBackground } from "@/components/PageBackground";
 
 type Status = "verifying" | "valid" | "invalid";
 
 const ResetPassword = () => {
+  const navigate = useNavigate();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [loading, setLoading] = useState(false);
@@ -18,7 +21,6 @@ const ResetPassword = () => {
   const [errorMsg, setErrorMsg] = useState<string>("");
 
   useEffect(() => {
-    // Detect error in URL hash (e.g. expired link)
     const hash = window.location.hash.substring(1);
     const params = new URLSearchParams(hash);
     const hashError = params.get("error_description") || params.get("error");
@@ -41,7 +43,6 @@ const ResetPassword = () => {
     supabase.auth.getSession().then(({ data }) => settle(data.session));
     const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => settle(session));
 
-    // If nothing arrives within 4s, treat as invalid link
     const timer = setTimeout(() => {
       if (!settled) {
         setErrorMsg("This reset link is invalid or has expired. Please request a new one.");
@@ -69,66 +70,86 @@ const ResetPassword = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle className="text-2xl flex items-center gap-2">
-            <KeyRound className="h-6 w-6" /> Reset your password
-          </CardTitle>
-          <CardDescription>
-            {status === "verifying" && "Verifying your reset link..."}
-            {status === "valid" && "Link verified. Choose a new password."}
-            {status === "invalid" && "We couldn't verify your reset link."}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {status === "verifying" && (
-            <Alert>
-              <Loader2 className="h-4 w-4 animate-spin" />
-              <AlertTitle>Checking link</AlertTitle>
-              <AlertDescription>Please wait while we validate your recovery token.</AlertDescription>
-            </Alert>
-          )}
+    <PageBackground variant="auth">
+      <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="absolute -top-40 -right-40 w-80 h-80 bg-primary/20 rounded-full blur-3xl animate-float" />
+          <div className="absolute top-1/3 -left-20 w-60 h-60 bg-accent/20 rounded-full blur-3xl animate-float" style={{ animationDelay: "2s" }} />
+        </div>
 
-          {status === "valid" && (
-            <Alert className="border-green-500/50 text-green-700 dark:text-green-400 [&>svg]:text-green-600">
-              <CheckCircle2 className="h-4 w-4" />
-              <AlertTitle>Token valid</AlertTitle>
-              <AlertDescription>You're authenticated to reset your password.</AlertDescription>
-            </Alert>
-          )}
-
-          {status === "invalid" && (
-            <Alert variant="destructive">
-              <AlertCircle className="h-4 w-4" />
-              <AlertTitle>Invalid or expired link</AlertTitle>
-              <AlertDescription>
-                {errorMsg || "Please request a new password reset email."}
-              </AlertDescription>
-            </Alert>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
-              <Label>New Password</Label>
-              <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" required minLength={6} disabled={status !== "valid"} />
-            </div>
-            <div className="space-y-2">
-              <Label>Confirm Password</Label>
-              <Input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="••••••••" required minLength={6} disabled={status !== "valid"} />
-            </div>
-            <Button type="submit" className="w-full" disabled={loading || status !== "valid"}>
-              {loading ? "Updating..." : "Update Password"}
+        <Card className="w-full max-w-md glass-strong animate-enter relative z-10">
+          <div className="flex justify-start mb-2">
+            <Button variant="ghost" size="sm" onClick={() => navigate("/auth")} className="gap-1.5">
+              <ArrowLeft className="h-4 w-4" /> Back to Login
             </Button>
-            {status === "invalid" && (
-              <Button type="button" variant="outline" className="w-full" onClick={() => (window.location.href = "/")}>
-                Back to sign in
-              </Button>
+          </div>
+          <CardHeader className="text-center space-y-3 pb-2">
+            <div className="mx-auto mb-2 h-14 w-14 rounded-2xl bg-gradient-to-br from-primary to-accent text-white flex items-center justify-center shadow-lg animate-pulse-soft">
+              <KeyRound className="h-7 w-7" />
+            </div>
+            <CardTitle className="text-3xl font-bold tracking-tight">Reset your password</CardTitle>
+            <CardDescription className="text-base">
+              {status === "verifying" && "Verifying your reset link..."}
+              {status === "valid" && "Link verified. Choose a new password."}
+              {status === "invalid" && "We couldn't verify your reset link."}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-5">
+            {status === "verifying" && (
+              <Alert className="border-info/30 bg-info/10">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <AlertTitle className="font-semibold">Checking link</AlertTitle>
+                <AlertDescription>Please wait while we validate your recovery token.</AlertDescription>
+              </Alert>
             )}
-          </form>
-        </CardContent>
-      </Card>
-    </div>
+
+            {status === "valid" && (
+              <Alert className="border-success/30 bg-success/10 text-success-foreground dark:text-success [&>svg]:text-success">
+                <CheckCircle2 className="h-4 w-4" />
+                <AlertTitle className="font-semibold">Token valid</AlertTitle>
+                <AlertDescription>You're authenticated to reset your password.</AlertDescription>
+              </Alert>
+            )}
+
+            {status === "invalid" && (
+              <Alert variant="destructive">
+                <AlertCircle className="h-4 w-4" />
+                <AlertTitle>Invalid or expired link</AlertTitle>
+                <AlertDescription>
+                  {errorMsg || "Please request a new password reset email."}
+                </AlertDescription>
+              </Alert>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-5">
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">New Password</Label>
+                <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" required minLength={6} disabled={status !== "valid"} />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Confirm Password</Label>
+                <Input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="••••••••" required minLength={6} disabled={status !== "valid"} />
+              </div>
+              <Button type="submit" className="w-full h-11" disabled={loading || status !== "valid"}>
+                {loading ? (
+                  <span className="flex items-center gap-2">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Updating...
+                  </span>
+                ) : (
+                  "Update Password"
+                )}
+              </Button>
+              {status === "invalid" && (
+                <Button type="button" variant="outline" className="w-full" onClick={() => (window.location.href = "/")}>
+                  Back to sign in
+                </Button>
+              )}
+            </form>
+          </CardContent>
+        </Card>
+      </div>
+    </PageBackground>
   );
 };
 

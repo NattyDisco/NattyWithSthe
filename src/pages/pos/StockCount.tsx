@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -12,7 +13,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from "@/components/ui/dialog";
 import {
-  ClipboardCheck, AlertTriangle, CheckCircle, Search, Save, RotateCcw,
+  ClipboardCheck, AlertTriangle, CheckCircle, Search, Save, RotateCcw, ArrowLeft,
 } from "lucide-react";
 
 const CUR = "M";
@@ -37,6 +38,7 @@ interface CountSession {
 }
 
 const StockCount = () => {
+  const navigate = useNavigate();
   const [products] = useState<Product[]>(initialProducts);
   const [search, setSearch] = useState("");
   const [sessions, setSessions] = useState<CountSession[]>([]);
@@ -116,14 +118,17 @@ const StockCount = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Stock Counting</h1>
-          <p className="text-muted-foreground">Physical inventory count and variance tracking.</p>
-        </div>
-        <div className="flex gap-2">
-          {!activeSession && (
+      <div className="space-y-6">
+        <div className="flex items-center justify-between flex-wrap gap-3">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">Stock Counting</h1>
+            <p className="text-muted-foreground">Physical inventory count and variance tracking.</p>
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={() => navigate("/pos")} className="gap-1.5">
+              <ArrowLeft className="h-4 w-4" /> Back
+            </Button>
+            {!activeSession && (
             <Button onClick={startNewCount}>
               <ClipboardCheck className="h-4 w-4 mr-1" /> Start New Count
             </Button>

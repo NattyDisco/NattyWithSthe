@@ -22,6 +22,7 @@ import LeaveRequests from "./pages/LeaveRequests";
 import Payroll from "./pages/Payroll";
 import Employees from "./pages/Employees";
 import Documents from "./pages/Documents";
+import Workflows from "./pages/Workflows";
 import POSLayout from "./pages/pos/POSLayout";
 import SettingsPage from "./pages/Settings";
 import Announcements from "./pages/Announcements";
@@ -104,6 +105,7 @@ const AppContent = () => {
           <Route path="payroll" element={<Payroll />} />
           <Route path="employees" element={<Employees />} />
           <Route path="documents" element={<Documents />} />
+          <Route path="workflows" element={<Workflows />} />
           <Route path="announcements" element={<Announcements />} />
           <Route path="reports" element={<Reports />} />
           <Route path="pos" element={<POSLayout />} />

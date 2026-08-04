@@ -1,20 +1,23 @@
 import { useState, useEffect, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { useEmployees } from "@/context/EmployeeContext";
-import { Plus, Search, AlertTriangle } from "lucide-react";
+import { Plus, Search, AlertTriangle, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import DocumentSummary from "@/components/documents/DocumentSummary";
 import DocumentTable, { DocRecord, getExpiryStatus } from "@/components/documents/DocumentTable";
 import DocumentForm from "@/components/documents/DocumentForm";
+import { PageBackground } from "@/components/PageBackground";
 
 const docTypes = ["License", "Visa", "Insurance", "Contract", "Permit", "Certificate", "Other"];
 
 const Documents = () => {
   const { companyId } = useEmployees();
+  const navigate = useNavigate();
   const [docs, setDocs] = useState<DocRecord[]>([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -145,92 +148,99 @@ const Documents = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Document Management</h1>
-          <p className="text-muted-foreground">Track documents, uploads, and expiry dates.</p>
+    <PageBackground variant="documents">
+      <div className="space-y-6">
+        <div className="flex items-center justify-between flex-wrap gap-4">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">Document Management</h1>
+            <p className="text-muted-foreground">Track documents, uploads, and expiry dates.</p>
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={() => navigate("/")} className="gap-1.5">
+              <ArrowLeft className="h-4 w-4" /> Back
+            </Button>
+            <Button onClick={() => { resetForm(); setOpen(true); }}>
+              <Plus className="h-4 w-4 mr-2" />Add Document
+            </Button>
+          </div>
         </div>
-        <Button onClick={() => { resetForm(); setOpen(true); }}>
-          <Plus className="h-4 w-4 mr-2" />Add Document
-        </Button>
-      </div>
 
-      <DocumentSummary {...summary} />
+        <DocumentSummary {...summary} />
 
-      {urgentDocs.length > 0 && (
-        <Card className="border-destructive/50 bg-destructive/5">
-          <CardContent className="pt-4 pb-4">
-            <div className="flex items-center gap-2 mb-2">
-              <AlertTriangle className="h-5 w-5 text-destructive" />
-              <span className="font-semibold text-destructive">Expiry Alerts ({urgentDocs.length})</span>
+        {urgentDocs.length > 0 && (
+          <Card className="border-destructive/50 bg-destructive/5">
+            <CardContent className="pt-4 pb-4">
+              <div className="flex items-center gap-2 mb-3">
+                <AlertTriangle className="h-5 w-5 text-destructive" />
+                <span className="font-semibold text-destructive">Expiry Alerts ({urgentDocs.length})</span>
+              </div>
+              <ul className="space-y-2">
+                {urgentDocs.map(doc => {
+                  const s = getExpiryStatus(doc.expiry_date);
+                  return (
+                    <li key={doc.id} className="text-sm flex items-center gap-2">
+                      <s.icon className="h-3.5 w-3.5 text-destructive" />
+                      <span className="font-medium">{doc.name}</span>
+                      <span className="text-muted-foreground">({doc.type})</span>
+                      <span className="text-destructive font-medium ml-auto">{s.label}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </CardContent>
+          </Card>
+        )}
+
+        <Card>
+          <CardHeader className="pb-4">
+            <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+              <CardTitle className="text-lg">All Documents</CardTitle>
+              <div className="flex flex-wrap gap-2">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input placeholder="Search..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9 w-[180px]" />
+                </div>
+                <Select value={filterType} onValueChange={setFilterType}>
+                  <SelectTrigger className="w-[140px]"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Types</SelectItem>
+                    {docTypes.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                <Select value={filterStatus} onValueChange={setFilterStatus}>
+                  <SelectTrigger className="w-[140px]"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Status</SelectItem>
+                    <SelectItem value="valid">Valid</SelectItem>
+                    <SelectItem value="expiring">Expiring/Expired</SelectItem>
+                    <SelectItem value="expired">Expired Only</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
-            <ul className="space-y-1">
-              {urgentDocs.map(doc => {
-                const s = getExpiryStatus(doc.expiry_date);
-                return (
-                  <li key={doc.id} className="text-sm flex items-center gap-2">
-                    <s.icon className="h-3.5 w-3.5 text-destructive" />
-                    <span className="font-medium">{doc.name}</span>
-                    <span className="text-muted-foreground">({doc.type})</span>
-                    <span className="text-destructive font-medium ml-auto">{s.label}</span>
-                  </li>
-                );
-              })}
-            </ul>
+          </CardHeader>
+          <CardContent className="p-0">
+            {loading ? (
+              <div className="py-12 text-center text-muted-foreground">Loading documents...</div>
+            ) : (
+              <DocumentTable docs={filteredDocs} onEdit={handleEdit} onDelete={handleDelete} />
+            )}
           </CardContent>
         </Card>
-      )}
 
-      <Card>
-        <CardHeader className="pb-3">
-          <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
-            <CardTitle className="text-lg">All Documents</CardTitle>
-            <div className="flex flex-wrap gap-2">
-              <div className="relative">
-                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input placeholder="Search..." value={search} onChange={e => setSearch(e.target.value)} className="pl-8 w-[180px]" />
-              </div>
-              <Select value={filterType} onValueChange={setFilterType}>
-                <SelectTrigger className="w-[140px]"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Types</SelectItem>
-                  {docTypes.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-                </SelectContent>
-              </Select>
-              <Select value={filterStatus} onValueChange={setFilterStatus}>
-                <SelectTrigger className="w-[140px]"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Status</SelectItem>
-                  <SelectItem value="valid">Valid</SelectItem>
-                  <SelectItem value="expiring">Expiring/Expired</SelectItem>
-                  <SelectItem value="expired">Expired Only</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent className="p-0">
-          {loading ? (
-            <div className="py-8 text-center text-muted-foreground">Loading documents...</div>
-          ) : (
-            <DocumentTable docs={filteredDocs} onEdit={handleEdit} onDelete={handleDelete} />
-          )}
-        </CardContent>
-      </Card>
-
-      <DocumentForm
-        open={open}
-        onOpenChange={handleOpenChange}
-        form={form}
-        setForm={setForm}
-        file={file}
-        setFile={setFile}
-        onSubmit={handleSubmit}
-        uploading={uploading}
-        isEditing={!!editingId}
-      />
-    </div>
+        <DocumentForm
+          open={open}
+          onOpenChange={handleOpenChange}
+          form={form}
+          setForm={setForm}
+          file={file}
+          setFile={setFile}
+          onSubmit={handleSubmit}
+          uploading={uploading}
+          isEditing={!!editingId}
+        />
+      </div>
+    </PageBackground>
   );
 };
 

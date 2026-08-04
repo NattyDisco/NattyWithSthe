@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -11,8 +12,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useEmployees } from "@/context/EmployeeContext";
 import { supabase } from "@/integrations/supabase/client";
-import { Check, X, Plus, CalendarOff } from "lucide-react";
+import { Check, X, Plus, CalendarOff, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
+import { PageBackground } from "@/components/PageBackground";
 
 const leaveTypes = [
   { value: "annual", label: "Annual Leave" },
@@ -46,6 +48,7 @@ interface LeaveRecord {
 
 const LeaveRequests = () => {
   const { employees, companyId } = useEmployees();
+  const navigate = useNavigate();
   const [requests, setRequests] = useState<LeaveRecord[]>([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -112,13 +115,18 @@ const LeaveRequests = () => {
   const approvedCount = requests.filter(r => r.status === 'approved').length;
 
   return (
-    <div className="space-y-6">
+    <PageBackground variant="leave">
+      <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Leave Management</h1>
           <p className="text-muted-foreground">Manage employee leave requests with multiple leave types.</p>
         </div>
-        <Dialog open={open} onOpenChange={setOpen}>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={() => navigate("/")} className="gap-1.5">
+            <ArrowLeft className="h-4 w-4" /> Back
+          </Button>
+          <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
             <Button><Plus className="h-4 w-4 mr-2" />New Request</Button>
           </DialogTrigger>
@@ -166,10 +174,11 @@ const LeaveRequests = () => {
               {loading ? "Submitting..." : "Submit Request"}
             </Button>
           </DialogContent>
-        </Dialog>
-      </div>
+            </Dialog>
+          </div>
+        </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-3">
         <Card>
           <CardContent className="pt-4 pb-4 flex items-center gap-3">
             <CalendarOff className="h-8 w-8 text-warning" />
@@ -249,7 +258,8 @@ const LeaveRequests = () => {
           </Table>
         </CardContent>
       </Card>
-    </div>
+      </div>
+    </PageBackground>
   );
 };
 

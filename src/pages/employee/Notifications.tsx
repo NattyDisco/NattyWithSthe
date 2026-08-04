@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { PageHeader } from "@/components/employee/PageHeader";
 import { SectionCard } from "@/components/employee/StatCard";
 import { useEmployeeSession } from "@/hooks/useEmployeeSession";
 import { fetchAnnouncements, fetchMyLeaves, type AnnouncementRow, type LeaveRow } from "@/lib/employeeApi";
-import { Bell, Megaphone, CheckCircle2, XCircle, Clock, CalendarCheck, Gift, Banknote, PartyPopper } from "lucide-react";
+import { Bell, Megaphone, CheckCircle2, XCircle, Clock, CalendarCheck, Gift, Banknote, PartyPopper, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
+import { PageBackground } from "@/components/PageBackground";
 
 interface Notif {
   id: string;
@@ -20,6 +23,7 @@ interface Notif {
 
 export default function EmployeeNotifications() {
   const { session } = useEmployeeSession();
+  const navigate = useNavigate();
   const [announcements, setAnnouncements] = useState<AnnouncementRow[]>([]);
   const [leaves, setLeaves] = useState<LeaveRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -74,8 +78,6 @@ export default function EmployeeNotifications() {
       });
     }
 
-    // Demo-style system reminders (holidays / birthdays / payslip) derived
-    // from current date so the center feels alive.
     const now = new Date();
     list.push({
       id: "sys-payslip",
@@ -114,49 +116,58 @@ export default function EmployeeNotifications() {
   if (!session) return null;
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Notifications"
-        subtitle={`You have ${unread} notification(s). Attendance, leave, HR and company updates.`}
-        icon={Bell}
-        actions={<Badge variant="secondary" className="gap-1"><Bell className="h-3.5 w-3.5" /> {unread} total</Badge>}
-      />
+    <PageBackground variant="employee-notifications">
+      <div className="space-y-6">
+        <PageHeader
+          title="Notifications"
+          subtitle={`You have ${unread} notification(s). Attendance, leave, HR and company updates.`}
+          icon={Bell}
+          actions={
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm" onClick={() => navigate("/employee/dashboard")} className="gap-1.5">
+                <ArrowLeft className="h-4 w-4" /> Back
+              </Button>
+              <Badge variant="secondary" className="gap-1"><Bell className="h-3.5 w-3.5" /> {unread} total</Badge>
+            </div>
+          }
+        />
 
-      <Tabs defaultValue="All">
-        <TabsList className="flex-wrap h-auto">
-          {categories.map((c) => <TabsTrigger key={c} value={c}>{c}</TabsTrigger>)}
-        </TabsList>
-        {categories.map((c) => (
-          <TabsContent key={c} value={c}>
-            <SectionCard title={c === "All" ? "All Notifications" : c} icon={Bell}>
-              {loading ? (
-                <p className="text-sm text-muted-foreground py-4">Loading...</p>
-              ) : (
-                <div className="space-y-2">
-                  {notifs.filter((n) => c === "All" || n.category === c).map((n) => (
-                    <div key={n.id} className="flex items-start gap-3 rounded-lg border border-border/60 p-3">
-                      <div className="h-9 w-9 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: `${n.color}1a`, color: n.color }}>
-                        <n.icon className="h-4.5 w-4.5" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <p className="font-medium text-sm truncate">{n.title}</p>
-                          <Badge variant="outline" className="shrink-0 text-[10px]">{n.category}</Badge>
+        <Tabs defaultValue="All">
+          <TabsList className="flex-wrap h-auto p-1 bg-muted/50">
+            {categories.map((c) => <TabsTrigger key={c} value={c} className="rounded-xl">{c}</TabsTrigger>)}
+          </TabsList>
+          {categories.map((c) => (
+            <TabsContent key={c} value={c}>
+              <SectionCard title={c === "All" ? "All Notifications" : c} icon={Bell}>
+                {loading ? (
+                  <p className="text-sm text-muted-foreground py-4">Loading...</p>
+                ) : (
+                  <div className="space-y-2">
+                    {notifs.filter((n) => c === "All" || n.category === c).map((n) => (
+                      <div key={n.id} className="flex items-start gap-3 rounded-xl border border-border/60 p-3 hover:shadow-md transition-all">
+                        <div className="h-9 w-9 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: `${n.color}1a`, color: n.color }}>
+                          <n.icon className="h-4 w-4" />
                         </div>
-                        <p className="text-sm text-muted-foreground">{n.body}</p>
-                        <p className="text-[11px] text-muted-foreground/70 mt-0.5">{new Date(n.time).toLocaleString()}</p>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            <p className="font-medium text-sm truncate">{n.title}</p>
+                            <Badge variant="outline" className="shrink-0 text-[10px]">{n.category}</Badge>
+                          </div>
+                          <p className="text-sm text-muted-foreground">{n.body}</p>
+                          <p className="text-[11px] text-muted-foreground/70 mt-0.5">{new Date(n.time).toLocaleString()}</p>
+                        </div>
                       </div>
-                    </div>
-                  ))}
-                  {notifs.filter((n) => c === "All" || n.category === c).length === 0 && (
-                    <p className="text-sm text-muted-foreground py-4">No notifications in this category.</p>
-                  )}
-                </div>
-              )}
-            </SectionCard>
-          </TabsContent>
-        ))}
-      </Tabs>
-    </div>
+                    ))}
+                    {notifs.filter((n) => c === "All" || n.category === c).length === 0 && (
+                      <p className="text-sm text-muted-foreground py-4">No notifications in this category.</p>
+                    )}
+                  </div>
+                )}
+              </SectionCard>
+            </TabsContent>
+          ))}
+        </Tabs>
+      </div>
+    </PageBackground>
   );
 }

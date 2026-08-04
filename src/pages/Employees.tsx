@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Card, CardContent, CardHeader, CardTitle
 } from "@/components/ui/card";
@@ -11,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle
 } from "@/components/ui/dialog";
-import { Plus, Pencil, Trash2, Eye, EyeOff } from "lucide-react";
+import { Plus, Pencil, Trash2, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useEmployees } from "@/context/EmployeeContext";
@@ -19,6 +20,7 @@ import type { Employee } from "@/context/EmployeeContext";
 import { useSystemSettings } from "@/context/SystemSettingsContext";
 import { Label } from "@/components/ui/label";
 import { useBranches } from "@/hooks/useBranches";
+import { PageBackground } from "@/components/PageBackground";
 
 interface Form {
   name: string;
@@ -51,6 +53,7 @@ const emptyForm: Form = {
 const Employees = () => {
   const { formatCurrency } = useSystemSettings();
   const { employees, companyId, addEmployee, updateEmployee, deleteEmployee, loading } = useEmployees();
+  const navigate = useNavigate();
 
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Employee | null>(null);
@@ -113,7 +116,6 @@ const Employees = () => {
         await updateEmployee({ id: editing.id, ...payload });
         toast.success("Employee updated successfully.");
       } else {
-        // Prevent duplicate employee_id
         if (payload.employee_id) {
           const { data: dup } = await supabase
             .from('employees')
@@ -154,168 +156,184 @@ const Employees = () => {
   };
 
   return (
-    <div className="space-y-6">
-
-      <div className="flex justify-between">
-        <h1 className="text-2xl font-bold">Employees</h1>
-
-        <Button onClick={openAdd}>
-          <Plus className="w-4 h-4 mr-2" />
-          Add Employee
-        </Button>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Employees</CardTitle>
-        </CardHeader>
-
-        <CardContent>
-          {loading ? (
-            <p className="text-sm text-muted-foreground">Loading employees...</p>
-          ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Department</TableHead>
-                <TableHead>Position</TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead>Salary</TableHead>
-                <TableHead>Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-
-            <TableBody>
-              {employees.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center text-muted-foreground py-8">
-                    No employees found yet.
-                  </TableCell>
-                </TableRow>
-              )}
-              {employees.map(emp => (
-                <TableRow key={emp.id}>
-                  <TableCell>{emp.name}</TableCell>
-                  <TableCell>{emp.department}</TableCell>
-                  <TableCell>{emp.position}</TableCell>
-                  <TableCell>{emp.email}</TableCell>
-                  <TableCell>{formatCurrency(emp.salary)}</TableCell>
-
-                  <TableCell className="space-x-2">
-                    <Button size="sm" onClick={() => openEdit(emp)}>
-                      <Pencil className="w-4 h-4" />
-                    </Button>
-
-                    <Button size="sm" variant="destructive" onClick={() => handleDelete(emp.id)}>
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-          )}
-        </CardContent>
-      </Card>
-
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>
-              {editing ? "Edit Employee" : "Add Employee"}
-            </DialogTitle>
-          </DialogHeader>
-
-          <div className="space-y-3">
-            <Input
-              placeholder="Full Name"
-              value={form.name}
-              onChange={e => handleChange("name", e.target.value)}
-            />
-            <Input
-              placeholder="Employee ID (e.g. EMP-1234, optional)"
-              value={form.employeeId}
-              onChange={e => handleChange("employeeId", e.target.value)}
-            />
-            <Input
-              placeholder="Department"
-              value={form.department}
-              onChange={e => handleChange("department", e.target.value)}
-            />
-            <Input
-              placeholder="Position"
-              value={form.position}
-              onChange={e => handleChange("position", e.target.value)}
-            />
-            <Input
-              placeholder="Phone Number"
-              value={form.phone}
-              onChange={e => handleChange("phone", e.target.value)}
-            />
-            <Input
-              type="date"
-              value={form.joinDate}
-              onChange={e => handleChange("joinDate", e.target.value)}
-            />
-            <Input
-              type="number"
-              placeholder="Salary"
-              value={form.salary}
-              onChange={e => handleChange("salary", e.target.value)}
-            />
-            <Input
-              placeholder="Email (optional)"
-              type="email"
-              value={form.email}
-              onChange={e => handleChange("email", e.target.value)}
-            />
-            <Input
-              placeholder="Profile Photo URL (optional)"
-              value={form.photo_url}
-              onChange={e => handleChange("photo_url", e.target.value)}
-            />
-
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label className="text-xs text-muted-foreground">Status</Label>
-                <select
-                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                  value={form.status}
-                  onChange={e => handleChange("status", e.target.value)}
-                >
-                  <option value="active">Active</option>
-                  <option value="inactive">Inactive</option>
-                  <option value="on_leave">On Leave</option>
-                  <option value="terminated">Terminated</option>
-                </select>
-              </div>
-              <div className="space-y-1">
-                <Label className="text-xs text-muted-foreground">Branch</Label>
-                <select
-                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                  value={form.branch_id}
-                  onChange={e => handleChange("branch_id", e.target.value)}
-                >
-                  <option value="">— None —</option>
-                  {branches.map(b => (
-                    <option key={b.id} value={b.id}>{b.name}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <Button className="w-full" onClick={handleSubmit} disabled={submitting}>
-              {editing ? "Update" : "Add"} Employee
-            </Button>
-            <p className="text-xs text-center text-muted-foreground">
-              Employees sign in with Employee ID / Name + Phone. No password or auth account is created.
-            </p>
+    <PageBackground variant="employees">
+      <div className="space-y-6">
+        <div className="flex items-center justify-between flex-wrap gap-4">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">Employees</h1>
+            <p className="text-muted-foreground mt-1">Manage your team members and their details.</p>
           </div>
-        </DialogContent>
-      </Dialog>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={() => navigate("/")} className="gap-1.5">
+              <ArrowLeft className="h-4 w-4" /> Back
+            </Button>
+            <Button onClick={openAdd} size="lg">
+              <Plus className="w-4 h-4 mr-2" />
+              Add Employee
+            </Button>
+          </div>
+        </div>
 
-    </div>
+        <Card>
+          <CardHeader className="pb-4">
+            <CardTitle>All Employees ({employees.length})</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {loading ? (
+              <div className="py-12 text-center text-muted-foreground">Loading employees...</div>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Department</TableHead>
+                    <TableHead>Position</TableHead>
+                    <TableHead>Email</TableHead>
+                    <TableHead className="text-right">Salary</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+
+                <TableBody>
+                  {employees.length === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={6} className="text-center text-muted-foreground py-12">
+                        No employees found yet.
+                      </TableCell>
+                    </TableRow>
+                  )}
+                  {employees.map(emp => (
+                    <TableRow key={emp.id} className="group">
+                      <TableCell className="font-medium">
+                        <div className="flex items-center gap-3">
+                          <div className="h-9 w-9 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 text-primary flex items-center justify-center text-sm font-bold">
+                            {emp.name.charAt(0)}
+                          </div>
+                          {emp.name}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <span className="inline-flex items-center rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium">
+                          {emp.department}
+                        </span>
+                      </TableCell>
+                      <TableCell>{emp.position}</TableCell>
+                      <TableCell className="text-muted-foreground">{emp.email}</TableCell>
+                      <TableCell className="text-right font-medium">{formatCurrency(emp.salary)}</TableCell>
+
+                      <TableCell className="text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          <Button size="sm" variant="ghost" onClick={() => openEdit(emp)} className="h-8 w-8 p-0">
+                            <Pencil className="w-4 h-4" />
+                          </Button>
+                          <Button size="sm" variant="ghost" className="h-8 w-8 p-0 text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => handleDelete(emp.id)}>
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </CardContent>
+        </Card>
+
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogContent className="max-w-2xl max-h-[85dvh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle className="text-xl">
+                {editing ? "Edit Employee" : "Add Employee"}
+              </DialogTitle>
+            </DialogHeader>
+
+            <div className="grid gap-4 py-2">
+              {[
+                { label: "Full Name", key: "name", placeholder: "John Doe" },
+                { label: "Employee ID (optional)", key: "employeeId", placeholder: "EMP-1234" },
+                { label: "Department", key: "department", placeholder: "Engineering" },
+                { label: "Position", key: "position", placeholder: "Software Engineer" },
+                { label: "Phone Number", key: "phone", placeholder: "+266 5XXX XXXX" },
+                { label: "Email (optional)", key: "email", type: "email", placeholder: "john@company.com" },
+                { label: "Profile Photo URL (optional)", key: "photo_url", placeholder: "https://..." },
+              ].map((field) => (
+                <div key={field.key} className="space-y-1.5">
+                  <Label className="text-sm font-medium">{field.label}</Label>
+                  <Input
+                    type={field.type || "text"}
+                    placeholder={field.placeholder}
+                    value={form[field.key as keyof Form]}
+                    onChange={e => handleChange(field.key as keyof Form, e.target.value)}
+                  />
+                </div>
+              ))}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-medium">Join Date</Label>
+                  <Input
+                    type="date"
+                    value={form.joinDate}
+                    onChange={e => handleChange("joinDate", e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-medium">Salary</Label>
+                  <Input
+                    type="number"
+                    placeholder="0"
+                    value={form.salary}
+                    onChange={e => handleChange("salary", e.target.value)}
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-medium">Status</Label>
+                  <select
+                    className="w-full rounded-xl border-2 border-input bg-background px-4 py-2.5 text-sm focus:border-primary/50 focus:ring-2 focus:ring-ring focus:ring-offset-2 transition-all"
+                    value={form.status}
+                    onChange={e => handleChange("status", e.target.value)}
+                  >
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                    <option value="on_leave">On Leave</option>
+                    <option value="terminated">Terminated</option>
+                  </select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-medium">Branch</Label>
+                  <select
+                    className="w-full rounded-xl border-2 border-input bg-background px-4 py-2.5 text-sm focus:border-primary/50 focus:ring-2 focus:ring-ring focus:ring-offset-2 transition-all"
+                    value={form.branch_id}
+                    onChange={e => handleChange("branch_id", e.target.value)}
+                  >
+                    <option value="">— None —</option>
+                    {branches.map(b => (
+                      <option key={b.id} value={b.id}>{b.name}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <Button className="w-full h-11" onClick={handleSubmit} disabled={submitting}>
+                {submitting ? (
+                  <span className="flex items-center gap-2">
+                    <span className="h-4 w-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                    Saving...
+                  </span>
+                ) : (
+                  <>{editing ? "Update" : "Add"} Employee</>
+                )}
+              </Button>
+              <p className="text-xs text-center text-muted-foreground">
+                Employees sign in with Employee ID / Name + Phone. No password or auth account is created.
+              </p>
+            </div>
+          </DialogContent>
+        </Dialog>
+
+      </div>
+    </PageBackground>
   );
 };
 

@@ -24,6 +24,7 @@ import {
   Megaphone,
   CalendarOff,
   ArrowRight,
+  ArrowLeft,
   CalendarDays,
   FileText,
   CalendarRange,
@@ -42,6 +43,7 @@ import {
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PageBackground } from "@/components/PageBackground";
 
 const MONTHS = [
   "January", "February", "March", "April", "May", "June",
@@ -166,7 +168,17 @@ export default function EmployeeDashboard() {
   if (!session) return null;
 
   return (
-    <div className="space-y-6">
+    <PageBackground variant="employee-dashboard">
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">Employee Dashboard</h1>
+            <p className="text-muted-foreground">Your personal overview and quick actions.</p>
+          </div>
+          <Button variant="outline" size="sm" onClick={() => navigate("/")} className="gap-1.5">
+            <ArrowLeft className="h-4 w-4" /> Back
+          </Button>
+        </div>
       {/* Welcome + profile */}
       <div className="rounded-2xl bg-gradient-to-br from-indigo-600 via-blue-600 to-cyan-500 text-white p-6 shadow-lg">
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
@@ -271,7 +283,7 @@ export default function EmployeeDashboard() {
         <StatCard label="Present" value={stats.present} icon={CalendarCheck} color="#22c55e" />
         <StatCard label="Absent" value={stats.absent} icon={CalendarX} color="#ef4444" />
         <StatCard label="Sick" value={stats.sick} icon={CalendarOff} color="#a855f7" />
-        <StatCard label="Leave" value={stats.leave} icon={CalendarOff} color="#eab308" />
+        <StatCard label="Annual Leave" value={stats.annualLeave} icon={CalendarOff} color="#eab308" />
         <StatCard label="Holiday" value={stats.holiday} icon={CalendarDays} color="#3b82f6" />
         <StatCard label="Working Hours" value={`${stats.hours}h`} icon={Clock} color="#6366f1" />
         <StatCard label="Overtime" value={`${stats.overtime}h`} icon={Clock} color="#ec4899" />
@@ -300,28 +312,53 @@ export default function EmployeeDashboard() {
         {/* Leave balance + quick links */}
         <div className="space-y-6">
           <SectionCard title="Leave Balance" icon={UserCheck}>
-            <div className="flex items-center gap-4">
-              <div className="relative h-24 w-24">
-                <svg viewBox="0 0 36 36" className="h-24 w-24 -rotate-90">
-                  <circle cx="18" cy="18" r="15.9" fill="none" stroke="#e5e7eb" strokeWidth="3" />
-                  <circle
-                    cx="18" cy="18" r="15.9" fill="none" stroke="#22c55e" strokeWidth="3"
-                    strokeDasharray={`${(balance.remaining / balance.entitled) * 100} 100`}
-                    strokeLinecap="round"
-                  />
-                </svg>
-                <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="text-lg font-bold">{balance.remaining}</span>
-                  <span className="text-[10px] text-muted-foreground">days left</span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="flex items-center gap-4">
+                <div className="relative h-20 w-20">
+                  <svg viewBox="0 0 36 36" className="h-20 w-20 -rotate-90">
+                    <circle cx="18" cy="18" r="15.9" fill="none" stroke="#e5e7eb" strokeWidth="3" />
+                    <circle
+                      cx="18" cy="18" r="15.9" fill="none" stroke="#22c55e" strokeWidth="3"
+                      strokeDasharray={`${(balance.annualRemaining / 21) * 100} 100`}
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center">
+                    <span className="text-sm font-bold">{balance.annualRemaining}</span>
+                    <span className="text-[9px] text-muted-foreground">days left</span>
+                  </div>
+                </div>
+                <div className="text-sm space-y-1">
+                  <p className="font-medium">Annual Leave</p>
+                  <p><span className="text-muted-foreground">Entitled:</span> 21</p>
+                  <p><span className="text-muted-foreground">Used:</span> {balance.annualUsed}</p>
+                  <p><span className="text-muted-foreground">Pending:</span> {balance.annualPending}</p>
                 </div>
               </div>
-              <div className="text-sm space-y-1">
-                <p><span className="text-muted-foreground">Entitled:</span> {balance.entitled}</p>
-                <p><span className="text-muted-foreground">Used:</span> {balance.used}</p>
-                <p><span className="text-muted-foreground">Pending:</span> {balance.pending}</p>
+              <div className="flex items-center gap-4">
+                <div className="relative h-20 w-20">
+                  <svg viewBox="0 0 36 36" className="h-20 w-20 -rotate-90">
+                    <circle cx="18" cy="18" r="15.9" fill="none" stroke="#e5e7eb" strokeWidth="3" />
+                    <circle
+                      cx="18" cy="18" r="15.9" fill="none" stroke="#f97316" strokeWidth="3"
+                      strokeDasharray={`${(balance.sickRemaining / 10) * 100} 100`}
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center">
+                    <span className="text-sm font-bold">{balance.sickRemaining}</span>
+                    <span className="text-[9px] text-muted-foreground">days left</span>
+                  </div>
+                </div>
+                <div className="text-sm space-y-1">
+                  <p className="font-medium">Sick Leave</p>
+                  <p><span className="text-muted-foreground">Entitled:</span> 10</p>
+                  <p><span className="text-muted-foreground">Used:</span> {balance.sickUsed}</p>
+                  <p><span className="text-muted-foreground">Pending:</span> {balance.sickPending}</p>
+                </div>
               </div>
             </div>
-            <Link to="/employee/leave" className="mt-3 block">
+            <Link to="/employee/leave" className="mt-4 block">
               <Button variant="outline" size="sm" className="w-full gap-1.5">
                 <CalendarOff className="h-4 w-4" /> Manage Leave
               </Button>
@@ -362,7 +399,8 @@ export default function EmployeeDashboard() {
           </div>
         )}
       </SectionCard>
-    </div>
+      </div>
+    </PageBackground>
   );
 }
 

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -19,7 +20,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import {
-  Plus, Edit, Trash2, Package, AlertTriangle, ArrowUpDown, Search, DollarSign, CalendarClock, Bell, Tag,
+  Plus, Edit, Trash2, Package, AlertTriangle, ArrowUpDown, Search, DollarSign, CalendarClock, Bell, Tag, ArrowLeft,
 } from "lucide-react";
 import { getPosSettings, getExpiryStatus, daysUntilExpiry } from "@/lib/posSettings";
 import { useEmployees } from "@/context/EmployeeContext";
@@ -46,6 +47,7 @@ const emptyForm: ProductInput = {
 
 const StockManagement = () => {
   const { companyId } = useEmployees();
+  const navigate = useNavigate();
   const { products, loading, addProduct, updateProduct, deleteProduct, setStock } = useProducts(companyId);
 
   const [search, setSearch] = useState("");
@@ -206,14 +208,17 @@ const StockManagement = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Stock Management</h1>
-          <p className="text-muted-foreground">Add, edit, price and manage your inventory.</p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={() => setHistoryOpen(true)}>
+      <div className="space-y-6">
+        <div className="flex items-center justify-between flex-wrap gap-3">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">Stock Management</h1>
+            <p className="text-muted-foreground">Add, edit, price and manage your inventory.</p>
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={() => navigate("/pos")} className="gap-1.5">
+              <ArrowLeft className="h-4 w-4" /> Back
+            </Button>
+            <Button variant="outline" onClick={() => setHistoryOpen(true)}>
             <ArrowUpDown className="h-4 w-4 mr-1" /> History
           </Button>
           <Button onClick={openAdd}>

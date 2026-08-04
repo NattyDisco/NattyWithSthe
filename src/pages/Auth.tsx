@@ -6,8 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { LogIn, KeyRound, MailCheck, Phone } from "lucide-react";
+import { LogIn, KeyRound, MailCheck, Phone, Eye, EyeOff, Building2, ShieldCheck } from "lucide-react";
 import { supabase, anonSupabase } from "@/integrations/supabase/client";
+import { PageBackground } from "@/components/PageBackground";
 
 type Mode = "login" | "forgot";
 
@@ -16,19 +17,17 @@ const Auth = () => {
   const [mode, setMode] = useState<Mode>("login");
   const [loginType, setLoginType] = useState<"employee" | "admin">("employee");
 
-  // Employee fields
   const [employeeId, setEmployeeId] = useState("");
   const [phone, setPhone] = useState("");
 
-  // Admin fields
   const [adminEmail, setAdminEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [resetSentTo, setResetSentTo] = useState<string | null>(null);
   const [loginError, setLoginError] = useState<string | null>(null);
 
-  // If a session already exists, route immediately.
   useEffect(() => {
     const checkSession = async () => {
       const { data: { session } } = await supabase.auth.getSession();
@@ -44,7 +43,6 @@ const Auth = () => {
     checkSession();
   }, []);
 
-  // ===== EMPLOYEE LOGIN (directly against the employees table) =====
   const handleEmployeeLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -62,7 +60,6 @@ const Auth = () => {
         return;
       }
 
-      // Normalize phone for comparison (digits only).
       const normalizedPhone = phone.replace(/\D/g, "");
 
       const { data, error } = await anonSupabase
@@ -126,7 +123,6 @@ const Auth = () => {
     }
   };
 
-  // ===== ADMIN LOGIN (Supabase Auth, email/password) =====
   const handleAdminLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -142,7 +138,6 @@ const Auth = () => {
         return;
       }
 
-      // Check if user has a role
       const { data: roleData } = await supabase
         .from("user_roles")
         .select("role")
@@ -151,9 +146,7 @@ const Auth = () => {
         .maybeSingle();
 
       if (!roleData) {
-        // If no role, check if this is the global owner email
         if (adminEmail.toLowerCase() === "ndabanattyhlojeng@gmail.com") {
-          // Bootstrap global owner profile and role
           const { error: bootstrapError } = await supabase.rpc("bootstrap_global_owner", {
             p_user_id: data.user.id,
             p_email: adminEmail,
@@ -186,7 +179,6 @@ const Auth = () => {
     }
   };
 
-  // ===== PASSWORD RESET (admin only) =====
   const handlePasswordReset = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -205,161 +197,218 @@ const Auth = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
-          <CardTitle className="text-2xl font-bold">Employee Biz Hub</CardTitle>
-          <CardDescription>
-            {mode === "login"
-              ? loginType === "admin"
-                ? "Sign in as Administrator"
-                : "Employee sign in"
-              : "Reset your password"}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {mode === "forgot" && resetSentTo && (
-            <Alert className="mb-4 border-green-500/50 text-green-700 dark:text-green-400 [&>svg]:text-green-600">
-              <MailCheck className="h-4 w-4" />
-              <AlertTitle>Reset email sent</AlertTitle>
-              <AlertDescription>
-                We sent a password reset link to <strong>{resetSentTo}</strong>.
-              </AlertDescription>
-            </Alert>
-          )}
+    <PageBackground variant="auth">
+      <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
+        {}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="absolute -top-40 -right-40 w-80 h-80 bg-primary/20 rounded-full blur-3xl animate-float" />
+          <div className="absolute top-1/3 -left-20 w-60 h-60 bg-accent/20 rounded-full blur-3xl animate-float" style={{ animationDelay: "2s" }} />
+          <div className="absolute bottom-20 right-1/4 w-40 h-40 bg-info/20 rounded-full blur-3xl animate-float" style={{ animationDelay: "4s" }} />
+        </div>
 
-          {/* Tabs: Employee / Admin */}
-          {mode === "login" && (
-            <div className="grid grid-cols-2 gap-2 mb-6">
-              <Button
-                type="button"
-                variant={loginType === "employee" ? "default" : "outline"}
-                onClick={() => { setLoginType("employee"); setLoginError(null); }}
-              >
-                Employee
-              </Button>
-              <Button
-                type="button"
-                variant={loginType === "admin" ? "default" : "outline"}
-                onClick={() => { setLoginType("admin"); setLoginError(null); }}
-              >
-                Administrator
-              </Button>
+        <Card className="w-full max-w-md glass-strong animate-enter relative z-10">
+          <CardHeader className="text-center space-y-3 pb-2">
+            <div className="mx-auto mb-2 h-14 w-14 rounded-2xl bg-gradient-to-br from-primary to-accent text-white flex items-center justify-center shadow-lg animate-pulse-soft">
+              <Building2 className="h-7 w-7" />
             </div>
-          )}
+            <CardTitle className="text-3xl font-bold tracking-tight">
+              {mode === "login" ? "Welcome back" : "Reset Password"}
+            </CardTitle>
+            <CardDescription className="text-base">
+              {mode === "login"
+                ? loginType === "admin"
+                  ? "Administrator sign in"
+                  : "Employee sign in"
+                : "Enter your email to receive a reset link"}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {mode === "forgot" && resetSentTo && (
+              <Alert className="mb-5 border-success/30 bg-success/10 text-success-foreground dark:text-success [&>svg]:text-success">
+                <MailCheck className="h-4 w-4" />
+                <AlertTitle className="font-semibold">Reset email sent</AlertTitle>
+                <AlertDescription>
+                  We sent a password reset link to <strong>{resetSentTo}</strong>.
+                </AlertDescription>
+              </Alert>
+            )}
 
-          {mode === "login" && loginType === "employee" && (
-            <form onSubmit={handleEmployeeLogin} className="space-y-4">
-              <div className="space-y-2">
-                <Label>Employee Number</Label>
-                <Input
-                  value={employeeId}
-                  onChange={(e) => setEmployeeId(e.target.value)}
-                  placeholder="e.g. 10234"
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Phone Number</Label>
-                <div className="relative">
-                  <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    className="pl-9"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+266 5XXX XXXX"
-                    required
-                  />
-                </div>
-              </div>
-              {loginError && <p className="text-sm text-red-500">{loginError}</p>}
-              <Button type="submit" className="w-full" disabled={loading}>
-                <LogIn className="h-4 w-4 mr-2" />
-                {loading ? "Signing in..." : "Sign In"}
-              </Button>
-              <p className="text-xs text-center text-muted-foreground">
-                Sign in with your Employee Number + Phone.
-              </p>
-            </form>
-          )}
-
-          {mode === "login" && loginType === "admin" && (
-            <>
-              <form onSubmit={handleAdminLogin} className="space-y-4">
-                <div className="space-y-2">
-                  <Label>Email</Label>
-                  <Input
-                    type="email"
-                    value={adminEmail}
-                    onChange={(e) => setAdminEmail(e.target.value)}
-                    placeholder="admin@company.com"
-                    required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label>Password</Label>
-                  <Input
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    required
-                  />
-                </div>
-                {loginError && <p className="text-sm text-red-500">{loginError}</p>}
-                <Button type="submit" className="w-full" disabled={loading}>
-                  <LogIn className="h-4 w-4 mr-2" />
-                  {loading ? "Signing in..." : "Sign In"}
-                </Button>
-              </form>
-
-              <div className="mt-4 text-center">
-                <button
+            {mode === "login" && (
+              <div className="grid grid-cols-2 gap-3 mb-6 p-1.5 bg-muted/50 rounded-xl">
+                <Button
                   type="button"
-                  className="text-muted-foreground hover:text-foreground underline text-sm"
-                  onClick={() => setMode("forgot")}
+                  variant={loginType === "employee" ? "default" : "ghost"}
+                  onClick={() => { setLoginType("employee"); setLoginError(null); }}
+                  className="rounded-lg"
                 >
-                  Forgot password?
-                </button>
-              </div>
-            </>
-          )}
-
-          {mode === "forgot" && !resetSentTo && (
-            <>
-              <form onSubmit={handlePasswordReset} className="space-y-4">
-                <div className="space-y-2">
-                  <Label>Email</Label>
-                  <Input
-                    type="email"
-                    value={adminEmail}
-                    onChange={(e) => setAdminEmail(e.target.value)}
-                    placeholder="admin@company.com"
-                    required
-                  />
-                </div>
-                <Button type="submit" className="w-full" disabled={loading}>
-                  <KeyRound className="h-4 w-4 mr-2" />
-                  {loading ? "Sending..." : "Send Reset Link"}
+                  <ShieldCheck className="h-4 w-4 mr-2" />
+                  Employee
                 </Button>
+                <Button
+                  type="button"
+                  variant={loginType === "admin" ? "default" : "ghost"}
+                  onClick={() => { setLoginType("admin"); setLoginError(null); }}
+                  className="rounded-lg"
+                >
+                  <LogIn className="h-4 w-4 mr-2" />
+                  Administrator
+                </Button>
+              </div>
+            )}
+
+            {mode === "login" && loginType === "employee" && (
+              <form onSubmit={handleEmployeeLogin} className="space-y-5">
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Employee Number</Label>
+                  <div className="relative">
+                    <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      value={employeeId}
+                      onChange={(e) => setEmployeeId(e.target.value)}
+                      placeholder="e.g. 10234"
+                      required
+                      className="pl-10"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Phone Number</Label>
+                  <div className="relative">
+                    <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      className="pl-10"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="+266 5XXX XXXX"
+                      required
+                    />
+                  </div>
+                </div>
+                {loginError && (
+                  <Alert variant="destructive" className="text-sm">
+                    <AlertDescription>{loginError}</AlertDescription>
+                  </Alert>
+                )}
+                <Button type="submit" className="w-full" disabled={loading}>
+                  {loading ? (
+                    <span className="flex items-center gap-2">
+                      <span className="h-4 w-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                      Signing in...
+                    </span>
+                  ) : (
+                    <><LogIn className="h-4 w-4 mr-2" /> Sign In</>
+                  )}
+                </Button>
+                <p className="text-xs text-center text-muted-foreground">
+                  Sign in with your Employee Number + Phone.
+                </p>
               </form>
-          <div className="mt-4 text-center">
-            <p className="text-sm text-muted-foreground">
-              Don't have an account?{" "}
-              <button
-                type="button"
-                className="text-primary hover:underline font-medium"
-                onClick={() => navigate("/register-company")}
-              >
-                Register your company
-              </button>
-            </p>
-          </div>
-            </>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+            )}
+
+            {mode === "login" && loginType === "admin" && (
+              <>
+                <form onSubmit={handleAdminLogin} className="space-y-5">
+                  <div className="space-y-2">
+                    <Label className="text-sm font-medium">Email</Label>
+                    <Input
+                      type="email"
+                      value={adminEmail}
+                      onChange={(e) => setAdminEmail(e.target.value)}
+                      placeholder="admin@company.com"
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm font-medium">Password</Label>
+                    <div className="relative">
+                      <Input
+                        type={showPassword ? "text" : "password"}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="••••••••"
+                        required
+                        className="pr-10"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                      >
+                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </button>
+                    </div>
+                  </div>
+                  {loginError && (
+                    <Alert variant="destructive" className="text-sm">
+                      <AlertDescription>{loginError}</AlertDescription>
+                    </Alert>
+                  )}
+                  <Button type="submit" className="w-full" disabled={loading}>
+                    {loading ? (
+                      <span className="flex items-center gap-2">
+                        <span className="h-4 w-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                        Signing in...
+                      </span>
+                    ) : (
+                      <><LogIn className="h-4 w-4 mr-2" /> Sign In</>
+                    )}
+                  </Button>
+                </form>
+
+                <div className="mt-5 text-center">
+                  <button
+                    type="button"
+                    className="text-muted-foreground hover:text-foreground underline text-sm transition-colors"
+                    onClick={() => { setMode("forgot"); setLoginError(null); }}
+                  >
+                    Forgot password?
+                  </button>
+                </div>
+              </>
+            )}
+
+            {mode === "forgot" && !resetSentTo && (
+              <>
+                <form onSubmit={handlePasswordReset} className="space-y-5">
+                  <div className="space-y-2">
+                    <Label className="text-sm font-medium">Email</Label>
+                    <Input
+                      type="email"
+                      value={adminEmail}
+                      onChange={(e) => setAdminEmail(e.target.value)}
+                      placeholder="admin@company.com"
+                      required
+                    />
+                  </div>
+                  <Button type="submit" className="w-full" disabled={loading}>
+                    {loading ? (
+                      <span className="flex items-center gap-2">
+                        <span className="h-4 w-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                        Sending...
+                      </span>
+                    ) : (
+                      <><KeyRound className="h-4 w-4 mr-2" /> Send Reset Link</>
+                    )}
+                  </Button>
+                </form>
+              <div className="mt-5 text-center">
+                <p className="text-sm text-muted-foreground">
+                  Don't have an account?{" "}
+                  <button
+                    type="button"
+                    className="text-primary hover:underline font-medium transition-colors"
+                    onClick={() => navigate("/register-company")}
+                  >
+                    Register your company
+                  </button>
+                </p>
+              </div>
+              </>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </PageBackground>
   );
 };
 

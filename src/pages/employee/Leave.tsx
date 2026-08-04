@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { PageHeader } from "@/components/employee/PageHeader";
 import { StatCard, SectionCard } from "@/components/employee/StatCard";
-import { useEmployeeSession } from "@/hooks/useEmployeeSession";
+import { useEmployeeSession, clearEmployeeSession } from "@/hooks/useEmployeeSession";
 import {
   fetchMyLeaves,
   applyLeave,
@@ -12,6 +13,7 @@ import {
 } from "@/lib/employeeApi";
 import {
   CalendarOff, Plus, CheckCircle2, Clock, XCircle, Download, FileText,
+  ArrowLeft,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -21,11 +23,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
+import { PageBackground } from "@/components/PageBackground";
 
 const statusStyle: Record<string, string> = {
-  pending: "bg-amber-100 text-amber-700 border-amber-200",
-  approved: "bg-green-100 text-green-700 border-green-200",
-  rejected: "bg-red-100 text-red-700 border-red-200",
+  pending: "bg-warning/15 text-warning border-warning/30",
+  approved: "bg-success/15 text-success border-success/30",
+  rejected: "bg-destructive/15 text-destructive border-destructive/30",
 };
 
 const statusIcon: Record<string, any> = {
@@ -62,8 +65,7 @@ export default function EmployeeLeave() {
   useEffect(() => {
     if (!empId) return;
     load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [empId]);
+  }, [empId, session?.company_id]);
 
   const balance = useMemo(() => computeLeaveBalance(leaves), [leaves]);
 
@@ -116,103 +118,115 @@ export default function EmployeeLeave() {
   if (!session) return null;
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="My Leave"
-        subtitle="Apply for leave and track your requests. Approvals are handled by your administrator."
-        icon={CalendarOff}
-        actions={
-          <Button onClick={() => setOpen(true)} className="gap-1.5"><Plus className="h-4 w-4" /> Apply for Leave</Button>
-        }
-      />
+    <PageBackground variant="employee-leave">
+      <div className="space-y-6">
+        <PageHeader
+          title="My Leave"
+          subtitle="Apply for leave and track your requests. Approvals are handled by your administrator."
+          icon={CalendarOff}
+          actions={
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm" onClick={() => navigate("/employee/dashboard")} className="gap-1.5">
+                <ArrowLeft className="h-4 w-4" /> Back
+              </Button>
+              <Button onClick={() => setOpen(true)} className="gap-1.5"><Plus className="h-4 w-4" /> Apply for Leave</Button>
+            </div>
+          }
+        />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="Entitled (days)" value={balance.entitled} icon={CalendarOff} color="#6366f1" />
-        <StatCard label="Used" value={balance.used} icon={CheckCircle2} color="#22c55e" />
-        <StatCard label="Pending" value={balance.pending} icon={Clock} color="#eab308" />
-        <StatCard label="Remaining" value={balance.remaining} icon={CalendarOff} color="#3b82f6" />
-      </div>
+        {}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <StatCard label="Annual Entitled" value={21} icon={CalendarOff} color="#6366f1" />
+          <StatCard label="Annual Used" value={balance.annualUsed} icon={CheckCircle2} color="#22c55e" />
+          <StatCard label="Annual Remaining" value={balance.annualRemaining} icon={CalendarOff} color="#3b82f6" />
+          <StatCard label="Sick Entitled" value={10} icon={CalendarOff} color="#f97316" />
+          <StatCard label="Sick Used" value={balance.sickUsed} icon={CheckCircle2} color="#ef4444" />
+          <StatCard label="Sick Remaining" value={balance.sickRemaining} icon={CalendarOff} color="#3b82f6" />
+          <StatCard label="Total Pending" value={balance.pending} icon={Clock} color="#eab308" />
+        </div>
 
-      <SectionCard title="Leave History & Status" icon={FileText}>
-        {loading ? (
-          <p className="text-sm text-muted-foreground py-4">Loading...</p>
-        ) : leaves.length === 0 ? (
-          <p className="text-sm text-muted-foreground py-4">No leave requests yet.</p>
-        ) : (
-          <div className="space-y-3">
-            {leaves.map((lr) => {
-              const Icon = statusIcon[lr.status] || Clock;
-              const days = Math.max(1, Math.round((new Date(lr.end_date).getTime() - new Date(lr.start_date).getTime()) / 86400000) + 1);
-              return (
-                <div key={lr.id} className="rounded-xl border border-border/60 p-4">
-                  <div className="flex items-center justify-between flex-wrap gap-2">
-                    <div className="flex items-center gap-3">
-                      <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center">
-                        <Icon className="h-5 w-5 text-primary" />
+        {}
+        <SectionCard title="Leave History & Status" icon={FileText}>
+          {loading ? (
+            <p className="text-sm text-muted-foreground py-4">Loading...</p>
+          ) : leaves.length === 0 ? (
+            <p className="text-sm text-muted-foreground py-4">No leave requests yet.</p>
+          ) : (
+            <div className="space-y-3">
+              {leaves.map((lr) => {
+                const Icon = statusIcon[lr.status] || Clock;
+                const days = Math.max(1, Math.round((new Date(lr.end_date).getTime() - new Date(lr.start_date).getTime()) / 86400000) + 1);
+                return (
+                  <div key={lr.id} className="rounded-xl border border-border/60 p-4 hover:shadow-md transition-all">
+                    <div className="flex items-center justify-between flex-wrap gap-2">
+                      <div className="flex items-center gap-3">
+                        <div className="h-10 w-10 rounded-xl bg-muted flex items-center justify-center">
+                          <Icon className="h-5 w-5 text-primary" />
+                        </div>
+                        <div>
+                          <p className="font-semibold">{leaveLabel(lr.type)}</p>
+                          <p className="text-sm text-muted-foreground">{lr.start_date} → {lr.end_date} · {days} day(s)</p>
+                        </div>
                       </div>
-                      <div>
-                        <p className="font-semibold">{leaveLabel(lr.type)}</p>
-                        <p className="text-sm text-muted-foreground">{lr.start_date} → {lr.end_date} · {days} day(s)</p>
+                      <div className="flex items-center gap-2">
+                        <Badge variant="outline" className={statusStyle[lr.status] || ""}>{lr.status}</Badge>
+                        {lr.status === "approved" && (
+                          <Button variant="outline" size="sm" onClick={() => downloadLetter(lr)} className="gap-1.5">
+                            <Download className="h-4 w-4" /> Letter
+                          </Button>
+                        )}
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Badge variant="outline" className={statusStyle[lr.status] || ""}>{lr.status}</Badge>
-                      {lr.status === "approved" && (
-                        <Button variant="outline" size="sm" onClick={() => downloadLetter(lr)} className="gap-1.5">
-                          <Download className="h-4 w-4" /> Letter
-                        </Button>
-                      )}
-                    </div>
+                    {lr.reason && <p className="text-sm text-muted-foreground mt-2">{lr.reason}</p>}
                   </div>
-                  {lr.reason && <p className="text-sm text-muted-foreground mt-2">{lr.reason}</p>}
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </SectionCard>
-
-      {/* Apply dialog */}
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle>Apply for Leave</DialogTitle></DialogHeader>
-          <div className="space-y-4 py-2">
-            <div className="space-y-1">
-              <Label>Leave Type</Label>
-              <Select value={form.type} onValueChange={(v) => setForm((f) => ({ ...f, type: v }))}>
-                <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
-                <SelectContent>{LEAVE_TYPES.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}</SelectContent>
-              </Select>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1"><Label>Start Date</Label><Input type="date" value={form.start_date} onChange={(e) => setForm((f) => ({ ...f, start_date: e.target.value }))} /></div>
-              <div className="space-y-1"><Label>End Date</Label><Input type="date" value={form.end_date} onChange={(e) => setForm((f) => ({ ...f, end_date: e.target.value }))} /></div>
-            </div>
-            <div className="space-y-1">
-              <Label>Reason (optional)</Label>
-              <Textarea value={form.reason} onChange={(e) => setForm((f) => ({ ...f, reason: e.target.value }))} placeholder="Add a note for your manager..." />
-            </div>
-            <Button onClick={submit} disabled={submitting} className="w-full">
-              {submitting ? "Submitting..." : "Submit Request"}
-            </Button>
-            <p className="text-[11px] text-muted-foreground text-center">You cannot approve or modify leave. An administrator will review your request.</p>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* Approval letter preview dialog */}
-      <Dialog open={!!letter} onOpenChange={(o) => !o && setLetter(null)}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Approval Letter</DialogTitle></DialogHeader>
-          {letter && (
-            <div className="text-sm space-y-2">
-              <p>Dear <b>{letter.employee_name}</b>,</p>
-              <p>Your <b>{leaveLabel(letter.type)}</b> from <b>{letter.start_date}</b> to <b>{letter.end_date}</b> is <b>{letter.status}</b>.</p>
-              <Button variant="outline" size="sm" onClick={() => downloadLetter(letter)} className="gap-1.5"><Download className="h-4 w-4" /> Download / Print</Button>
+                );
+              })}
             </div>
           )}
-        </DialogContent>
-      </Dialog>
-    </div>
+        </SectionCard>
+
+        {}
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogContent className="max-w-md">
+            <DialogHeader><DialogTitle>Apply for Leave</DialogTitle></DialogHeader>
+            <div className="space-y-4 py-2">
+              <div className="space-y-1">
+                <Label>Leave Type</Label>
+                <Select value={form.type} onValueChange={(v) => setForm((f) => ({ ...f, type: v }))}>
+                  <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
+                  <SelectContent>{LEAVE_TYPES.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1"><Label>Start Date</Label><Input type="date" value={form.start_date} onChange={(e) => setForm((f) => ({ ...f, start_date: e.target.value }))} /></div>
+                <div className="space-y-1"><Label>End Date</Label><Input type="date" value={form.end_date} onChange={(e) => setForm((f) => ({ ...f, end_date: e.target.value }))} /></div>
+              </div>
+              <div className="space-y-1">
+                <Label>Reason (optional)</Label>
+                <Textarea value={form.reason} onChange={(e) => setForm((f) => ({ ...f, reason: e.target.value }))} placeholder="Add a note for your manager..." />
+              </div>
+              <Button onClick={submit} disabled={submitting} className="w-full">
+                {submitting ? "Submitting..." : "Submit Request"}
+              </Button>
+              <p className="text-[11px] text-muted-foreground text-center">You cannot approve or modify leave. An administrator will review your request.</p>
+            </div>
+          </DialogContent>
+        </Dialog>
+
+        {}
+        <Dialog open={!!letter} onOpenChange={(o) => !o && setLetter(null)}>
+          <DialogContent>
+            <DialogHeader><DialogTitle>Approval Letter</DialogTitle></DialogHeader>
+            {letter && (
+              <div className="text-sm space-y-2">
+                <p>Dear <b>{letter.employee_name}</b>,</p>
+                <p>Your <b>{leaveLabel(letter.type)}</b> from <b>{letter.start_date}</b> to <b>{letter.end_date}</b> is <b>{letter.status}</b>.</p>
+                <Button variant="outline" size="sm" onClick={() => downloadLetter(letter)} className="gap-1.5"><Download className="h-4 w-4" /> Download / Print</Button>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
+      </div>
+    </PageBackground>
   );
 }

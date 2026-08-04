@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
@@ -12,7 +13,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from "@/components/ui/dialog";
 import {
-  Plus, Minus, ShoppingCart, Trash2, Edit, Printer, Percent, ReceiptText, Calculator, Crown, X, Search, Bug, RefreshCw,
+  Plus, Minus, ShoppingCart, Trash2, Edit, Printer, Percent, ReceiptText, Calculator, Crown, X, Search, RefreshCw, ArrowLeft,
 } from "lucide-react";
 import { lookupVipByPhone, VipCustomer } from "@/hooks/useVipCustomers";
 import { getPosSettings, getExpiryStatus } from "@/lib/posSettings";
@@ -32,6 +33,7 @@ interface Sale {
 }
 
 const POS = () => {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { settings: sysSettings } = useSystemSettings();
   const { companyId } = useEmployees();
@@ -43,7 +45,6 @@ const POS = () => {
   const [sales, setSales] = useState<Sale[]>([]);
   const [paymentMethod, setPaymentMethod] = useState<"Cash" | "Card" | "Mobile Money">("Cash");
 
-  // VIP customer attached to this sale
   const [vip, setVip] = useState<VipCustomer | null>(null);
   const [vipPhoneInput, setVipPhoneInput] = useState("");
   const [vipLoading, setVipLoading] = useState(false);
@@ -67,9 +68,8 @@ const POS = () => {
     }
   };
 
-  // Auto-lookup as the user types (debounced) so VIP info appears live
   useEffect(() => {
-    if (vip) return; // already attached
+    if (vip) return;
     const phone = vipPhoneInput.trim();
     if (phone.length < 3) return;
     const t = setTimeout(async () => {
@@ -79,22 +79,18 @@ const POS = () => {
     return () => clearTimeout(t);
   }, [vipPhoneInput, vip]);
 
-  // Product CRUD dialogs
   const [addOpen, setAddOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [editProduct, setEditProduct] = useState<Product | null>(null);
   const [form, setForm] = useState({ name: "", price: "", stock: "", category: "", sku: "", manufacturingDate: "", expiryDate: "" });
 
-  // Cart discount dialog
   const [discountOpen, setDiscountOpen] = useState(false);
   const [discountTarget, setDiscountTarget] = useState<string | null>(null);
   const [discountValue, setDiscountValue] = useState("");
 
-  // Receipt dialog
   const [receiptOpen, setReceiptOpen] = useState(false);
   const [currentReceipt, setCurrentReceipt] = useState<Sale | null>(null);
 
-  // Daily summary dialog
   const [summaryOpen, setSummaryOpen] = useState(false);
 
   const receiptRef = useRef<HTMLDivElement>(null);
@@ -103,7 +99,6 @@ const POS = () => {
     p.name.toLowerCase().includes(search.toLowerCase())
   );
 
-  // ---- Product CRUD ----
   const resetForm = () => setForm({ name: "", price: "", stock: "", category: "", sku: "", manufacturingDate: "", expiryDate: "" });
 
   const handleAddProduct = async () => {
@@ -148,7 +143,6 @@ const POS = () => {
     setCart((prev) => prev.filter((c) => c.product.id !== id));
   };
 
-  // ---- Cart ----
   const addToCart = (product: Product) => {
     setCart((prev) => {
       const existing = prev.find((c) => c.product.id === product.id);
@@ -183,7 +177,6 @@ const POS = () => {
   const taxAmount = subtotal * TAX_RATE;
   const total = subtotal + taxAmount;
 
-  // ---- Checkout ----
   const checkout = async () => {
     if (cart.length === 0) return;
 
@@ -198,7 +191,6 @@ const POS = () => {
     const settings = getPosSettings();
     const pointsEarned = vip ? Math.floor(total * settings.pointsPerCurrency) : 0;
 
-    // Insert sale
     const { data: saleRow, error: saleErr } = await supabase
       .from("sales")
       .insert({
@@ -222,7 +214,6 @@ const POS = () => {
       return;
     }
 
-    // Insert sale items
     const items = cart.map((c) => {
       const lineTotal = c.product.price * c.qty;
       const afterDiscount = lineTotal - lineTotal * (c.discount / 100);
@@ -243,7 +234,6 @@ const POS = () => {
       toast({ title: "Error saving items", description: itemsErr.message, variant: "destructive" });
     }
 
-    // Build local receipt
     const sale: Sale = {
       items: [...cart],
       subtotal,
@@ -263,7 +253,6 @@ const POS = () => {
         : null,
     };
     setSales((prev) => [...prev, sale]);
-    // Decrement stock in DB for each sold item
     await Promise.all(
       cart.map((c) => setStock(c.product.id, Math.max(0, c.product.stock - c.qty)))
     );
@@ -271,7 +260,6 @@ const POS = () => {
     setCurrentReceipt(sale);
     setReceiptOpen(true);
 
-    // Award VIP points
     if (vip && pointsEarned > 0) {
       const newPoints = vip.points + pointsEarned;
       const newTotal = vip.total_spent + total;
@@ -295,12 +283,10 @@ const POS = () => {
     setVip(null);
     setVipPhoneInput("");
 
-    // Invalidate sales query so reports/tracker refresh
     queryClient.invalidateQueries({ queryKey: ["sales"] });
     toast({ title: "Sale completed", description: `${saleNumber} saved successfully.` });
   };
 
-  // ---- Print ----
   const printReceipt = () => {
     const content = receiptRef.current;
     if (!content) return;
@@ -311,7 +297,6 @@ const POS = () => {
     win.print();
   };
 
-  // ---- Daily Summary ----
   const todaySales = sales.filter((s) => s.date.startsWith(new Date().toLocaleDateString()));
   const dailySubtotal = todaySales.reduce((s, sale) => s + sale.subtotal, 0);
   const dailyTax = todaySales.reduce((s, sale) => s + sale.tax, 0);
@@ -319,14 +304,17 @@ const POS = () => {
   const dailyDiscount = todaySales.reduce((s, sale) => s + sale.discountTotal, 0);
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">POS System</h1>
-          <p className="text-muted-foreground">Point of sale and inventory management.</p>
-        </div>
-        <div className="flex gap-2 flex-wrap">
-          <Button variant="outline" onClick={() => { resetForm(); setAddOpen(true); }}>
+      <div className="space-y-6">
+        <div className="flex items-center justify-between flex-wrap gap-3">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">POS System</h1>
+            <p className="text-muted-foreground">Point of sale and inventory management.</p>
+          </div>
+          <div className="flex gap-2 flex-wrap">
+            <Button variant="outline" size="sm" onClick={() => navigate("/")} className="gap-1.5">
+              <ArrowLeft className="h-4 w-4" /> Back
+            </Button>
+            <Button variant="outline" onClick={() => { resetForm(); setAddOpen(true); }}>
             <Plus className="h-4 w-4 mr-1" />Add Product
           </Button>
           <Button variant="outline" onClick={() => setSummaryOpen(true)}>
@@ -336,68 +324,12 @@ const POS = () => {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        {/* Product grid */}
         <div className="lg:col-span-2 space-y-4">
-          <Input placeholder="Search products..." value={search} onChange={(e) => setSearch(e.target.value)} />
-
-          {/* Debug panel: shows loaded count + active filter so you can verify why items aren't appearing */}
-          <details className="rounded-md border border-dashed border-muted-foreground/30 bg-muted/30 text-xs">
-            <summary className="cursor-pointer select-none px-3 py-2 flex items-center gap-2 font-medium">
-              <Bug className="h-3.5 w-3.5" />
-              Product search debug
-              <span className="ml-auto text-muted-foreground">
-                {filtered.length} of {products.length} shown
-              </span>
-            </summary>
-            <div className="px-3 pb-3 pt-1 space-y-2 font-mono">
-              <div className="grid grid-cols-2 gap-x-4 gap-y-1">
-                <span className="text-muted-foreground">Total loaded</span>
-                <span>{products.length}</span>
-                <span className="text-muted-foreground">Matching filter</span>
-                <span>{filtered.length}</span>
-                <span className="text-muted-foreground">Search term</span>
-                <span>{search ? `"${search}"` : <em className="text-muted-foreground">(empty)</em>}</span>
-              </div>
-              <div>
-                <p className="text-muted-foreground mb-1">Server query (Supabase):</p>
-                <pre className="rounded bg-background/60 p-2 overflow-x-auto whitespace-pre-wrap break-all">
-{`supabase
-  .from("products")
-  .select("*")
-  .order("name", { ascending: true })
-// RLS: user_id = auth.uid()`}
-                </pre>
-              </div>
-              <div>
-                <p className="text-muted-foreground mb-1">Client filter:</p>
-                <pre className="rounded bg-background/60 p-2 overflow-x-auto whitespace-pre-wrap break-all">
-{`p.name.toLowerCase().includes(${JSON.stringify(search.toLowerCase())})`}
-                </pre>
-              </div>
-              {products.length > 0 && (
-                <div>
-                  <p className="text-muted-foreground mb-1">Loaded products:</p>
-                  <ul className="max-h-32 overflow-y-auto rounded bg-background/60 p-2 space-y-0.5">
-                    {products.map((p) => (
-                      <li key={p.id} className="flex justify-between gap-2">
-                        <span className="truncate">{p.name}</span>
-                        <span className="text-muted-foreground shrink-0">
-                          {p.sku || "no-sku"} · stock {p.stock}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-              <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => refreshProducts()}>
-                <RefreshCw className="h-3 w-3 mr-1" /> Reload from database
-              </Button>
-            </div>
-          </details>
+          <Input placeholder="Search products..." value={search} onChange={(e) => setSearch(e.target.value)} className="h-11" />
 
           <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
             {filtered.map((p) => (
-              <Card key={p.id} className="relative group cursor-pointer hover:ring-2 hover:ring-ring/20 transition-all" onClick={() => addToCart(p)}>
+              <Card key={p.id} className="relative group cursor-pointer hover:ring-2 hover:ring-primary/20 transition-all duration-200 hover:shadow-lg" onClick={() => addToCart(p)}>
                 <CardContent className="p-4">
                   <div className="flex items-start justify-between">
                     <div>
@@ -416,7 +348,6 @@ const POS = () => {
                     if (status === "warning") return <Badge variant="outline" className="mt-2 text-[10px] text-warning border-warning/40">Expires soon</Badge>;
                     return null;
                   })()}
-                  {/* Edit/Delete buttons */}
                   <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1" onClick={(e) => e.stopPropagation()}>
                     <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => openEdit(p)}>
                       <Edit className="h-3 w-3" />
@@ -431,11 +362,10 @@ const POS = () => {
           </div>
         </div>
 
-        {/* Cart */}
         <Card className="h-fit sticky top-6">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
-              <ShoppingCart className="h-5 w-5" /> Cart ({cart.length})
+              <ShoppingCart className="h-5 w-5 text-primary" /> Cart ({cart.length})
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -490,8 +420,7 @@ const POS = () => {
                   </div>
                 </div>
 
-                {/* VIP Section */}
-                <div className="space-y-1.5 pt-2 p-3 rounded-md bg-accent/10 border border-accent/30">
+                <div className="space-y-1.5 pt-2 p-3 rounded-xl bg-accent/10 border border-accent/30">
                   <Label className="text-xs flex items-center gap-1">
                     <Crown className="h-3 w-3 text-accent" /> VIP Customer
                   </Label>
@@ -536,7 +465,6 @@ const POS = () => {
         </Card>
       </div>
 
-      {/* Add Product Dialog */}
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
         <DialogContent>
           <DialogHeader>
@@ -562,7 +490,6 @@ const POS = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Edit Product Dialog */}
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
         <DialogContent>
           <DialogHeader>
@@ -591,7 +518,6 @@ const POS = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Discount Dialog */}
       <Dialog open={discountOpen} onOpenChange={setDiscountOpen}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
@@ -606,7 +532,6 @@ const POS = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Receipt Dialog */}
       <Dialog open={receiptOpen} onOpenChange={setReceiptOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
@@ -676,7 +601,6 @@ const POS = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Daily Summary Dialog */}
       <Dialog open={summaryOpen} onOpenChange={setSummaryOpen}>
         <DialogContent>
           <DialogHeader>

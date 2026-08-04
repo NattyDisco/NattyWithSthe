@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Building2, UserPlus, Loader2 } from "lucide-react";
+import { PageBackground } from "@/components/PageBackground";
 
 const BUSINESS_TYPES = ["LLC", "Corporation", "Sole Proprietorship", "Partnership", "Non-Profit", "Government", "Other"];
 const INDUSTRIES = ["Technology", "Healthcare", "Finance", "Education", "Retail", "Manufacturing", "Construction", "Hospitality", "Agriculture", "Mining", "Other"];
@@ -29,7 +30,6 @@ export default function RegisterCompany() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
 
-  // Company fields
   const [companyName, setCompanyName] = useState("");
   const [tradingName, setTradingName] = useState("");
   const [registrationNumber, setRegistrationNumber] = useState("");
@@ -48,7 +48,6 @@ export default function RegisterCompany() {
   const [timezone, setTimezone] = useState("Africa/Maseru");
   const [subscriptionPlan, setSubscriptionPlan] = useState("trial");
 
-  // Admin fields
   const [adminName, setAdminName] = useState("");
   const [adminEmail, setAdminEmail] = useState("");
   const [adminPhone, setAdminPhone] = useState("");
@@ -79,7 +78,6 @@ export default function RegisterCompany() {
         return;
       }
 
-      // Step 1: Create the admin user in Supabase Auth
       const { data: authData, error: authError } = await supabase.auth.signUp({
         email: adminEmail,
         password,
@@ -92,7 +90,6 @@ export default function RegisterCompany() {
       if (authError) throw new Error(`Failed to create account: ${authError.message}`);
       if (!authData.user) throw new Error("User creation failed");
 
-      // Step 2: Register the company and link the admin
       const { data: companyId, error: companyError } = await supabase.rpc("register_company", {
         p_company_name: companyName,
         p_registration_number: registrationNumber,
@@ -121,152 +118,150 @@ export default function RegisterCompany() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-3xl">
-        <CardHeader className="text-center">
-          <div className="mx-auto mb-2 h-12 w-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-            <Building2 className="h-6 w-6" />
-          </div>
-          <CardTitle className="text-2xl font-bold">Register Your Company</CardTitle>
-          <CardDescription>
-            Create your company workspace and get started with Natty Attendance.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Company Information */}
-            <div className="space-y-4">
-              <h3 className="text-lg font-semibold border-b pb-2">Company Information</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <Label>Company Name *</Label>
-                  <Input value={companyName} onChange={(e) => setCompanyName(e.target.value)} required />
-                </div>
-                <div className="space-y-1">
-                  <Label>Trading Name (optional)</Label>
-                  <Input value={tradingName} onChange={(e) => setTradingName(e.target.value)} />
-                </div>
-                <div className="space-y-1">
-                  <Label>Registration Number *</Label>
-                  <Input value={registrationNumber} onChange={(e) => setRegistrationNumber(e.target.value)} required />
-                </div>
-                <div className="space-y-1">
-                  <Label>Tax Number (optional)</Label>
-                  <Input value={taxNumber} onChange={(e) => setTaxNumber(e.target.value)} />
-                </div>
-                <div className="space-y-1">
-                  <Label>Business Type</Label>
-                  <select className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={businessType} onChange={(e) => setBusinessType(e.target.value)}>
-                    <option value="">Select type</option>
-                    {BUSINESS_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
-                  </select>
-                </div>
-                <div className="space-y-1">
-                  <Label>Industry</Label>
-                  <select className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={industry} onChange={(e) => setIndustry(e.target.value)}>
-                    <option value="">Select industry</option>
-                    {INDUSTRIES.map(i => <option key={i} value={i}>{i}</option>)}
-                  </select>
-                </div>
-                <div className="space-y-1">
-                  <Label>Country</Label>
-                  <select className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={country} onChange={(e) => setCountry(e.target.value)}>
-                    {COUNTRIES.map(c => <option key={c} value={c}>{c}</option>)}
-                  </select>
-                </div>
-                <div className="space-y-1">
-                  <Label>City</Label>
-                  <Input value={city} onChange={(e) => setCity(e.target.value)} />
-                </div>
-                <div className="space-y-1">
-                  <Label>Phone Number</Label>
-                  <Input value={phone} onChange={(e) => setPhone(e.target.value)} />
-                </div>
-                <div className="space-y-1">
-                  <Label>Email Address</Label>
-                  <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-                </div>
-                <div className="space-y-1">
-                  <Label>Website (optional)</Label>
-                  <Input value={website} onChange={(e) => setWebsite(e.target.value)} />
-                </div>
-                <div className="space-y-1">
-                  <Label>Company Logo URL (optional)</Label>
-                  <Input value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} />
-                </div>
-                <div className="space-y-1">
-                  <Label>Currency</Label>
-                  <select className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={currency} onChange={(e) => setCurrency(e.target.value)}>
-                    {CURRENCIES.map(c => <option key={c.code} value={c.code}>{c.symbol} - {c.name}</option>)}
-                  </select>
-                </div>
-                <div className="space-y-1">
-                  <Label>Timezone</Label>
-                  <select className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={timezone} onChange={(e) => setTimezone(e.target.value)}>
-                    <option value="Africa/Maseru">Africa/Maseru (GMT+2)</option>
-                    <option value="Africa/Johannesburg">Africa/Johannesburg (GMT+2)</option>
-                    <option value="UTC">UTC</option>
-                  </select>
-                </div>
-                <div className="space-y-1">
-                  <Label>Subscription Plan</Label>
-                  <select className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={subscriptionPlan} onChange={(e) => setSubscriptionPlan(e.target.value)}>
-                    {PLANS.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
-                  </select>
-                </div>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <Label>Physical Address</Label>
-                  <Input value={physicalAddress} onChange={(e) => setPhysicalAddress(e.target.value)} />
-                </div>
-                <div className="space-y-1">
-                  <Label>Postal Address</Label>
-                  <Input value={postalAddress} onChange={(e) => setPostalAddress(e.target.value)} />
-                </div>
-              </div>
-            </div>
+    <PageBackground variant="auth">
+      <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="absolute -top-40 -right-40 w-80 h-80 bg-primary/20 rounded-full blur-3xl animate-float" />
+          <div className="absolute top-1/3 -left-20 w-60 h-60 bg-accent/20 rounded-full blur-3xl animate-float" style={{ animationDelay: "2s" }} />
+          <div className="absolute bottom-20 right-1/4 w-40 h-40 bg-info/20 rounded-full blur-3xl animate-float" style={{ animationDelay: "4s" }} />
+        </div>
 
-            {/* Super Administrator */}
-            <div className="space-y-4">
-              <h3 className="text-lg font-semibold border-b pb-2">Super Administrator</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <Label>Full Name *</Label>
-                  <Input value={adminName} onChange={(e) => setAdminName(e.target.value)} required />
-                </div>
-                <div className="space-y-1">
-                  <Label>Email Address *</Label>
-                  <Input type="email" value={adminEmail} onChange={(e) => setAdminEmail(e.target.value)} required />
-                </div>
-                <div className="space-y-1">
-                  <Label>Phone Number</Label>
-                  <Input value={adminPhone} onChange={(e) => setAdminPhone(e.target.value)} />
-                </div>
-                <div className="space-y-1">
-                  <Label>Job Title</Label>
-                  <Input value={adminJobTitle} onChange={(e) => setAdminJobTitle(e.target.value)} />
-                </div>
-                <div className="space-y-1">
-                  <Label>Password *</Label>
-                  <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} />
-                </div>
-                <div className="space-y-1">
-                  <Label>Confirm Password *</Label>
-                  <Input type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required />
+        <Card className="w-full max-w-3xl glass-strong animate-enter relative z-10 max-h-[90vh] overflow-y-auto">
+          <CardHeader className="text-center space-y-3 pb-2">
+            <div className="mx-auto mb-2 h-14 w-14 rounded-2xl bg-gradient-to-br from-primary to-accent text-white flex items-center justify-center shadow-lg animate-pulse-soft">
+              <Building2 className="h-7 w-7" />
+            </div>
+            <CardTitle className="text-3xl font-bold tracking-tight">Register Your Company</CardTitle>
+            <CardDescription className="text-base">
+              Create your company workspace and get started.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSubmit} className="space-y-8">
+              {}
+              <div className="space-y-5">
+                <h3 className="text-lg font-bold border-b pb-3 flex items-center gap-2">
+                  <Building2 className="h-5 w-5 text-primary" />
+                  Company Information
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {[
+                    { label: "Company Name *", value: companyName, set: setCompanyName, placeholder: "Acme Corp" },
+                    { label: "Trading Name (optional)", value: tradingName, set: setTradingName, placeholder: "Acme" },
+                    { label: "Registration Number *", value: registrationNumber, set: setRegistrationNumber, placeholder: "REG-12345" },
+                    { label: "Tax Number (optional)", value: taxNumber, set: setTaxNumber, placeholder: "TAX-12345" },
+                  ].map((field) => (
+                    <div key={field.label} className="space-y-1.5">
+                      <Label className="text-sm font-medium">{field.label}</Label>
+                      <Input value={field.value} onChange={(e) => field.set(e.target.value)} placeholder={field.placeholder} required={field.label.includes("*")} />
+                    </div>
+                  ))}
+                  {[
+                    { label: "Business Type", value: businessType, set: setBusinessType, options: BUSINESS_TYPES },
+                    { label: "Industry", value: industry, set: setIndustry, options: INDUSTRIES },
+                    { label: "Country", value: country, set: setCountry, options: COUNTRIES },
+                    { label: "City", value: city, set: setCity, placeholder: "Maseru" },
+                  ].map((field) => (
+                    <div key={field.label} className="space-y-1.5">
+                      <Label className="text-sm font-medium">{field.label}</Label>
+                      {field.options ? (
+                        <select className="w-full rounded-xl border-2 border-input bg-background px-4 py-2.5 text-sm focus:border-primary/50 focus:ring-2 focus:ring-ring focus:ring-offset-2 transition-all" value={field.value} onChange={(e) => field.set(e.target.value)}>
+                          <option value="">Select {field.label.toLowerCase()}</option>
+                          {field.options.map((opt: string) => <option key={opt} value={opt}>{opt}</option>)}
+                        </select>
+                      ) : (
+                        <Input value={field.value} onChange={(e) => field.set(e.target.value)} placeholder={field.placeholder} />
+                      )}
+                    </div>
+                  ))}
+                  {[
+                    { label: "Phone Number", value: phone, set: setPhone, placeholder: "+266 1234 5678" },
+                    { label: "Email Address", value: email, set: setEmail, type: "email", placeholder: "info@company.com" },
+                    { label: "Website (optional)", value: website, set: setWebsite, placeholder: "https://company.com" },
+                    { label: "Company Logo URL (optional)", value: logoUrl, set: setLogoUrl, placeholder: "https://..." },
+                  ].map((field) => (
+                    <div key={field.label} className="space-y-1.5">
+                      <Label className="text-sm font-medium">{field.label}</Label>
+                      <Input type={field.type || "text"} value={field.value} onChange={(e) => field.set(e.target.value)} placeholder={field.placeholder} />
+                    </div>
+                  ))}
+                  <div className="space-y-1.5">
+                    <Label className="text-sm font-medium">Currency</Label>
+                    <select className="w-full rounded-xl border-2 border-input bg-background px-4 py-2.5 text-sm focus:border-primary/50 focus:ring-2 focus:ring-ring focus:ring-offset-2 transition-all" value={currency} onChange={(e) => setCurrency(e.target.value)}>
+                      {CURRENCIES.map(c => <option key={c.code} value={c.code}>{c.symbol} - {c.name}</option>)}
+                    </select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-sm font-medium">Timezone</Label>
+                    <select className="w-full rounded-xl border-2 border-input bg-background px-4 py-2.5 text-sm focus:border-primary/50 focus:ring-2 focus:ring-ring focus:ring-offset-2 transition-all" value={timezone} onChange={(e) => setTimezone(e.target.value)}>
+                      <option value="Africa/Maseru">Africa/Maseru (GMT+2)</option>
+                      <option value="Africa/Johannesburg">Africa/Johannesburg (GMT+2)</option>
+                      <option value="UTC">UTC</option>
+                    </select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-sm font-medium">Subscription Plan</Label>
+                    <select className="w-full rounded-xl border-2 border-input bg-background px-4 py-2.5 text-sm focus:border-primary/50 focus:ring-2 focus:ring-ring focus:ring-offset-2 transition-all" value={subscriptionPlan} onChange={(e) => setSubscriptionPlan(e.target.value)}>
+                      {PLANS.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
+                    </select>
+                  </div>
+                  <div className="space-y-1.5 md:col-span-2">
+                    <Label className="text-sm font-medium">Physical Address</Label>
+                    <Input value={physicalAddress} onChange={(e) => setPhysicalAddress(e.target.value)} />
+                  </div>
+                  <div className="space-y-1.5 md:col-span-2">
+                    <Label className="text-sm font-medium">Postal Address</Label>
+                    <Input value={postalAddress} onChange={(e) => setPostalAddress(e.target.value)} />
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Registering...</> : <><UserPlus className="h-4 w-4 mr-2" /> Register Company</>}
-            </Button>
-            <p className="text-xs text-center text-muted-foreground">
-              By registering, you agree to our Terms of Service and Privacy Policy.
-            </p>
-          </form>
-        </CardContent>
-      </Card>
-    </div>
+              {}
+              <div className="space-y-5">
+                <h3 className="text-lg font-bold border-b pb-3 flex items-center gap-2">
+                  <ShieldCheck className="h-5 w-5 text-primary" />
+                  Super Administrator
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {[
+                    { label: "Full Name *", value: adminName, set: setAdminName, placeholder: "John Doe" },
+                    { label: "Email Address *", value: adminEmail, set: setAdminEmail, type: "email", placeholder: "admin@company.com" },
+                    { label: "Phone Number", value: adminPhone, set: setAdminPhone, placeholder: "+266 1234 5678" },
+                    { label: "Job Title", value: adminJobTitle, set: setAdminJobTitle, placeholder: "Super Administrator" },
+                  ].map((field) => (
+                    <div key={field.label} className="space-y-1.5">
+                      <Label className="text-sm font-medium">{field.label}</Label>
+                      <Input type={field.type || "text"} value={field.value} onChange={(e) => field.set(e.target.value)} placeholder={field.placeholder} required={field.label.includes("*")} />
+                    </div>
+                  ))}
+                  <div className="space-y-1.5">
+                    <Label className="text-sm font-medium">Password *</Label>
+                    <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-sm font-medium">Confirm Password *</Label>
+                    <Input type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required />
+                  </div>
+                </div>
+              </div>
+
+              <Button type="submit" className="w-full h-12 text-base" disabled={loading}>
+                {loading ? (
+                  <span className="flex items-center gap-2">
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                    Registering...
+                  </span>
+                ) : (
+                  <><UserPlus className="h-5 w-5 mr-2" /> Register Company</>
+                )}
+              </Button>
+              <p className="text-xs text-center text-muted-foreground">
+                By registering, you agree to our Terms of Service and Privacy Policy.
+              </p>
+            </form>
+          </CardContent>
+        </Card>
+      </div>
+    </PageBackground>
   );
 }

@@ -5,12 +5,14 @@ import POS from "@/pages/POS";
 import StockManagement from "./StockManagement";
 import SalesTracker from "./SalesTracker";
 import StockCount from "./StockCount";
+import { PageBackground } from "@/components/PageBackground";
 
 const POSLayout = () => {
   const [tab, setTab] = useState("pos");
 
   return (
-    <div className="space-y-4">
+    <PageBackground variant="pos">
+      <div className="space-y-4">
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="grid w-full grid-cols-4 max-w-2xl">
           <TabsTrigger value="pos" className="gap-1.5">
@@ -36,7 +38,8 @@ const POSLayout = () => {
         <TabsContent value="sales"><SalesTracker /></TabsContent>
         <TabsContent value="count"><StockCount /></TabsContent>
       </Tabs>
-    </div>
+      </div>
+    </PageBackground>
   );
 };
 

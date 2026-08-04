@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -10,9 +11,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { Label } from "@/components/ui/label";
 import { useEmployees } from "@/context/EmployeeContext";
 import { useSystemSettings } from "@/context/SystemSettingsContext";
-import { DollarSign, TrendingUp, TrendingDown, Wallet, Plus, Printer, Mail, FileText, FileDown } from "lucide-react";
+import { DollarSign, TrendingUp, TrendingDown, Wallet, Plus, Printer, Mail, FileText, FileDown, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { generatePayslipPDF } from "@/lib/exporters";
+import { PageBackground } from "@/components/PageBackground";
 
 const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -33,6 +35,7 @@ interface PayrollEntry {
 const Payroll = () => {
   const { employees } = useEmployees();
   const { formatCurrency } = useSystemSettings();
+  const navigate = useNavigate();
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth().toString());
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear().toString());
   const [customDeductions, setCustomDeductions] = useState<Record<string, number>>({});
@@ -41,11 +44,9 @@ const Payroll = () => {
   const [editDeduction, setEditDeduction] = useState('');
   const [editBonus, setEditBonus] = useState('');
 
-  // Payslip distribution: selection + dialogs
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [printOpen, setPrintOpen] = useState(false);
 
-  // New payroll entry
   const [newOpen, setNewOpen] = useState(false);
   const [manualEntries, setManualEntries] = useState<PayrollEntry[]>([]);
   const [newForm, setNewForm] = useState({
@@ -66,7 +67,6 @@ const Payroll = () => {
     return { ...emp, tax, insurance, standardDeductions, custom, bonus, commission, totalDeductions, netPay };
   });
 
-  // Merge manual entries for this month/year
   const filteredManual = manualEntries.filter(e => e.month === selectedMonth && e.year === selectedYear);
   const manualPayroll = filteredManual.map(e => {
     const totalDeductions = e.tax + e.insurance + e.deduction;
@@ -121,17 +121,13 @@ const Payroll = () => {
 
   const fmt = (v: number) => formatCurrency(v, { decimals: 0 });
 
-  // ----- Payslip distribution helpers -----
   const monthLabel = `${months[parseInt(selectedMonth)]} ${selectedYear}`;
   const allIds = useMemo(() => allPayroll.map(p => p.id), [allPayroll]);
   const allSelected = selectedIds.length > 0 && selectedIds.length === allIds.length;
-  const toggleAll = () =>
-    setSelectedIds(allSelected ? [] : allIds);
-  const toggleOne = (id: string) =>
-    setSelectedIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+  const toggleAll = () => setSelectedIds(allSelected ? [] : allIds);
+  const toggleOne = (id: string) => setSelectedIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
 
   const selectedPayroll = allPayroll.filter(p => selectedIds.includes(p.id));
-  // Match payroll rows back to employee records (for email lookup)
   const findEmail = (payrollId: string) => employees.find(e => e.id === payrollId)?.email || "";
 
   const buildPayslipText = (p: typeof allPayroll[number]) => [
@@ -211,7 +207,6 @@ const Payroll = () => {
       const body = encodeURIComponent(
         `Dear ${p.name},\n\nPlease find your payslip for ${monthLabel} below.\n\n${buildPayslipText(p)}\n\nRegards,\nPayroll`
       );
-      // Stagger window.open calls so the browser doesn't block them
       setTimeout(() => {
         window.location.href = `mailto:${email}?subject=${subject}&body=${body}`;
       }, idx * 400);
@@ -221,227 +216,240 @@ const Payroll = () => {
     if (missing > 0) toast.warning(`${missing} employee${missing > 1 ? 's' : ''} skipped (no email on file)`);
   };
 
-
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Payroll Management</h1>
-          <p className="text-muted-foreground">Monthly salary breakdown with deductions, tax, and bonuses.</p>
-        </div>
-        <div className="flex gap-2 flex-wrap">
-          <Button onClick={() => setNewOpen(true)}>
-            <Plus className="h-4 w-4 mr-2" />New Payroll Entry
-          </Button>
-          <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-            <SelectTrigger className="w-[140px]"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {months.map((m, i) => <SelectItem key={i} value={i.toString()}>{m}</SelectItem>)}
-            </SelectContent>
-          </Select>
-          <Select value={selectedYear} onValueChange={setSelectedYear}>
-            <SelectTrigger className="w-[100px]"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {years.map(y => <SelectItem key={y} value={y}>{y}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-4">
-        {[
-          { label: "Gross Salary", value: totals.salary, icon: DollarSign, iconColor: "text-primary" },
-          { label: "Total Deductions", value: totals.deductions, icon: TrendingDown, iconColor: "text-destructive" },
-          { label: "Bonuses + Commissions", value: totals.bonus + totals.commission, icon: TrendingUp, iconColor: "text-success" },
-          { label: "Net Payable", value: totals.netPay, icon: Wallet, iconColor: "text-info" },
-        ].map(s => (
-          <Card key={s.label}>
-            <CardHeader className="pb-2 flex flex-row items-center justify-between">
-              <CardTitle className="text-sm text-muted-foreground">{s.label}</CardTitle>
-              <s.icon className={`h-5 w-5 ${s.iconColor}`} />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{fmt(s.value)}</div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      {/* Payslip Distribution */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between gap-3 flex-wrap">
+    <PageBackground variant="payroll">
+      <div className="space-y-6">
+        <div className="flex items-center justify-between flex-wrap gap-4">
           <div>
-            <CardTitle className="flex items-center gap-2"><FileText className="h-5 w-5" /> Payslip Distribution</CardTitle>
-            <p className="text-sm text-muted-foreground mt-1">
-              Select all or specific employees, then print payslips or send them to their registered email.
-            </p>
+            <h1 className="text-3xl font-bold tracking-tight">Payroll Management</h1>
+            <p className="text-muted-foreground">Monthly salary breakdown with deductions, tax, and bonuses.</p>
           </div>
           <div className="flex gap-2 flex-wrap">
-            <Button variant="outline" size="sm" onClick={toggleAll}>
-              {allSelected ? "Clear selection" : "Select all"}
+            <Button variant="outline" size="sm" onClick={() => navigate("/")} className="gap-1.5">
+              <ArrowLeft className="h-4 w-4" /> Back
             </Button>
-            <Badge variant="secondary">{selectedIds.length} selected</Badge>
-            <Button size="sm" variant="outline" onClick={handlePrintSelected} disabled={selectedIds.length === 0}>
-              <Printer className="h-4 w-4 mr-1" /> Print
+            <Button onClick={() => setNewOpen(true)}>
+              <Plus className="h-4 w-4 mr-2" />New Payroll Entry
             </Button>
-            <Button size="sm" variant="outline" onClick={() => {
-              if (selectedPayroll.length === 0) { toast.warning("Select at least one employee"); return; }
-              selectedPayroll.forEach(p => generatePayslipPDF({
-                name: p.name, department: p.department, monthLabel,
-                salary: p.salary, tax: p.tax, insurance: p.insurance,
-                custom: p.custom, bonus: p.bonus, commission: p.commission, netPay: p.netPay,
-              }));
-              toast.success(`${selectedPayroll.length} payslip PDF${selectedPayroll.length > 1 ? "s" : ""} downloaded`);
-            }} disabled={selectedIds.length === 0}>
-              <FileDown className="h-4 w-4 mr-1" /> PDF
-            </Button>
-            <Button size="sm" onClick={handleEmailSelected} disabled={selectedIds.length === 0}>
-              <Mail className="h-4 w-4 mr-1" /> Email payslips
-            </Button>
+            <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+              <SelectTrigger className="w-[140px]"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {months.map((m, i) => <SelectItem key={i} value={i.toString()}>{m}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Select value={selectedYear} onValueChange={setSelectedYear}>
+              <SelectTrigger className="w-[100px]"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {years.map(y => <SelectItem key={y} value={y}>{y}</SelectItem>)}
+              </SelectContent>
+            </Select>
           </div>
-        </CardHeader>
-      </Card>
+        </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{months[parseInt(selectedMonth)]} {selectedYear} Payroll</CardTitle>
-        </CardHeader>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-10">
-                  <Checkbox checked={allSelected} onCheckedChange={toggleAll} aria-label="Select all" />
-                </TableHead>
-                <TableHead>Employee</TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead>Dept</TableHead>
-                <TableHead className="text-right">Salary</TableHead>
-                <TableHead className="text-right">Tax (10%)</TableHead>
-                <TableHead className="text-right">Insurance</TableHead>
-                <TableHead className="text-right">Other Ded.</TableHead>
-                <TableHead className="text-right">Bonus</TableHead>
-                <TableHead className="text-right">Commission</TableHead>
-                <TableHead className="text-right">Net Pay</TableHead>
-                <TableHead className="text-right">Adjust</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {allPayroll.map(p => (
-                <TableRow key={p.id} data-state={selectedIds.includes(p.id) ? "selected" : undefined}>
-                  <TableCell>
-                    <Checkbox
-                      checked={selectedIds.includes(p.id)}
-                      onCheckedChange={() => toggleOne(p.id)}
-                      aria-label={`Select ${p.name}`}
-                    />
-                  </TableCell>
-                  <TableCell className="font-medium">{p.name}</TableCell>
-                  <TableCell className="text-xs text-muted-foreground">{findEmail(p.id) || <span className="italic">no email</span>}</TableCell>
-                  <TableCell><Badge variant="secondary">{p.department}</Badge></TableCell>
-                  <TableCell className="text-right">{fmt(p.salary)}</TableCell>
-                  <TableCell className="text-right text-destructive">-{fmt(p.tax)}</TableCell>
-                  <TableCell className="text-right text-destructive">-{fmt(p.insurance)}</TableCell>
-                  <TableCell className="text-right text-destructive">{p.custom > 0 ? `-${fmt(p.custom)}` : '—'}</TableCell>
-                  <TableCell className="text-right text-success">{p.bonus > 0 ? `+${fmt(p.bonus)}` : '—'}</TableCell>
-                  <TableCell className="text-right text-success">+{fmt(p.commission)}</TableCell>
-                  <TableCell className="text-right font-bold">{fmt(p.netPay)}</TableCell>
-                  <TableCell className="text-right">
-                    <Dialog>
-                      <DialogTrigger asChild>
-                        <Button size="sm" variant="ghost" onClick={() => {
-                          setEditEmp(p.id);
-                          setEditDeduction((customDeductions[p.id] || 0).toString());
-                          setEditBonus((customBonuses[p.id] || 0).toString());
-                        }}>Edit</Button>
-                      </DialogTrigger>
-                      <DialogContent className="max-w-sm">
-                        <DialogHeader><DialogTitle>Adjust {p.name}'s Pay</DialogTitle></DialogHeader>
-                        <div className="grid gap-3 py-4">
-                          <div className="space-y-1">
-                            <Label>Additional Deduction (M)</Label>
-                            <Input type="number" value={editDeduction} onChange={e => setEditDeduction(e.target.value)} />
-                          </div>
-                          <div className="space-y-1">
-                            <Label>Bonus (M)</Label>
-                            <Input type="number" value={editBonus} onChange={e => setEditBonus(e.target.value)} />
-                          </div>
-                        </div>
-                        <Button onClick={saveAdjustment} className="w-full">Save</Button>
-                      </DialogContent>
-                    </Dialog>
-                  </TableCell>
+        <div className="grid gap-4 md:grid-cols-4">
+          {[
+            { label: "Gross Salary", value: totals.salary, icon: DollarSign, iconColor: "text-primary", bg: "bg-primary/10" },
+            { label: "Total Deductions", value: totals.deductions, icon: TrendingDown, iconColor: "text-destructive", bg: "bg-destructive/10" },
+            { label: "Bonuses + Commissions", value: totals.bonus + totals.commission, icon: TrendingUp, iconColor: "text-success", bg: "bg-success/10" },
+            { label: "Net Payable", value: totals.netPay, icon: Wallet, iconColor: "text-info", bg: "bg-info/10" },
+          ].map(s => (
+            <Card key={s.label}>
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground mb-1">{s.label}</p>
+                    <p className="text-2xl font-bold tracking-tight">{fmt(s.value)}</p>
+                  </div>
+                  <div className={`h-12 w-12 rounded-2xl ${s.bg} flex items-center justify-center`}>
+                    <s.icon className={`h-6 w-6 ${s.iconColor}`} />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        {}
+        <Card>
+          <CardHeader className="pb-4">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+              <div>
+                <CardTitle className="flex items-center gap-2 text-lg">
+                  <FileText className="h-5 w-5 text-primary" />
+                  Payslip Distribution
+                </CardTitle>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Select employees, then print payslips or send them to their registered email.
+                </p>
+              </div>
+              <div className="flex gap-2 flex-wrap">
+                <Button variant="outline" size="sm" onClick={toggleAll}>
+                  {allSelected ? "Clear selection" : "Select all"}
+                </Button>
+                <Badge variant="secondary">{selectedIds.length} selected</Badge>
+                <Button size="sm" variant="outline" onClick={handlePrintSelected} disabled={selectedIds.length === 0}>
+                  <Printer className="h-4 w-4 mr-1" /> Print
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => {
+                  if (selectedPayroll.length === 0) { toast.warning("Select at least one employee"); return; }
+                  selectedPayroll.forEach(p => generatePayslipPDF({
+                    name: p.name, department: p.department, monthLabel,
+                    salary: p.salary, tax: p.tax, insurance: p.insurance,
+                    custom: p.custom, bonus: p.bonus, commission: p.commission, netPay: p.netPay,
+                  }));
+                  toast.success(`${selectedPayroll.length} payslip PDF${selectedPayroll.length > 1 ? "s" : ""} downloaded`);
+                }} disabled={selectedIds.length === 0}>
+                  <FileDown className="h-4 w-4 mr-1" /> PDF
+                </Button>
+                <Button size="sm" onClick={handleEmailSelected} disabled={selectedIds.length === 0}>
+                  <Mail className="h-4 w-4 mr-1" /> Email payslips
+                </Button>
+              </div>
+            </div>
+          </CardHeader>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>{months[parseInt(selectedMonth)]} {selectedYear} Payroll</CardTitle>
+          </CardHeader>
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-10">
+                    <Checkbox checked={allSelected} onCheckedChange={toggleAll} aria-label="Select all" />
+                  </TableHead>
+                  <TableHead>Employee</TableHead>
+                  <TableHead>Email</TableHead>
+                  <TableHead>Dept</TableHead>
+                  <TableHead className="text-right">Salary</TableHead>
+                  <TableHead className="text-right">Tax (10%)</TableHead>
+                  <TableHead className="text-right">Insurance</TableHead>
+                  <TableHead className="text-right">Other Ded.</TableHead>
+                  <TableHead className="text-right">Bonus</TableHead>
+                  <TableHead className="text-right">Commission</TableHead>
+                  <TableHead className="text-right">Net Pay</TableHead>
+                  <TableHead className="text-right">Adjust</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-            <TableFooter>
-              <TableRow>
-                <TableCell colSpan={4} className="font-bold">Totals</TableCell>
-                <TableCell className="text-right font-bold">{fmt(totals.salary)}</TableCell>
-                <TableCell colSpan={3} className="text-right font-bold text-destructive">-{fmt(totals.deductions)}</TableCell>
-                <TableCell colSpan={2} className="text-right font-bold text-success">+{fmt(totals.bonus + totals.commission)}</TableCell>
-                <TableCell className="text-right font-bold">{fmt(totals.netPay)}</TableCell>
-                <TableCell />
-              </TableRow>
-            </TableFooter>
-          </Table>
-        </CardContent>
-      </Card>
+              </TableHeader>
+              <TableBody>
+                {allPayroll.map(p => (
+                  <TableRow key={p.id} data-state={selectedIds.includes(p.id) ? "selected" : undefined}>
+                    <TableCell>
+                      <Checkbox
+                        checked={selectedIds.includes(p.id)}
+                        onCheckedChange={() => toggleOne(p.id)}
+                        aria-label={`Select ${p.name}`}
+                      />
+                    </TableCell>
+                    <TableCell className="font-medium">{p.name}</TableCell>
+                    <TableCell className="text-xs text-muted-foreground">{findEmail(p.id) || <span className="italic">no email</span>}</TableCell>
+                    <TableCell><Badge variant="secondary">{p.department}</Badge></TableCell>
+                    <TableCell className="text-right">{fmt(p.salary)}</TableCell>
+                    <TableCell className="text-right text-destructive">-{fmt(p.tax)}</TableCell>
+                    <TableCell className="text-right text-destructive">-{fmt(p.insurance)}</TableCell>
+                    <TableCell className="text-right text-destructive">{p.custom > 0 ? `-${fmt(p.custom)}` : '—'}</TableCell>
+                    <TableCell className="text-right text-success">{p.bonus > 0 ? `+${fmt(p.bonus)}` : '—'}</TableCell>
+                    <TableCell className="text-right text-success">+{fmt(p.commission)}</TableCell>
+                    <TableCell className="text-right font-bold">{fmt(p.netPay)}</TableCell>
+                    <TableCell className="text-right">
+                      <Dialog>
+                        <DialogTrigger asChild>
+                          <Button size="sm" variant="ghost" onClick={() => {
+                            setEditEmp(p.id);
+                            setEditDeduction((customDeductions[p.id] || 0).toString());
+                            setEditBonus((customBonuses[p.id] || 0).toString());
+                          }}>Edit</Button>
+                        </DialogTrigger>
+                        <DialogContent className="max-w-sm">
+                          <DialogHeader><DialogTitle>Adjust {p.name}'s Pay</DialogTitle></DialogHeader>
+                          <div className="grid gap-3 py-4">
+                            <div className="space-y-1">
+                              <Label>Additional Deduction (M)</Label>
+                              <Input type="number" value={editDeduction} onChange={e => setEditDeduction(e.target.value)} />
+                            </div>
+                            <div className="space-y-1">
+                              <Label>Bonus (M)</Label>
+                              <Input type="number" value={editBonus} onChange={e => setEditBonus(e.target.value)} />
+                            </div>
+                          </div>
+                          <Button onClick={saveAdjustment} className="w-full">Save</Button>
+                        </DialogContent>
+                      </Dialog>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+              <TableFooter>
+                <TableRow>
+                  <TableCell colSpan={4} className="font-bold">Totals</TableCell>
+                  <TableCell className="text-right font-bold">{fmt(totals.salary)}</TableCell>
+                  <TableCell colSpan={3} className="text-right font-bold text-destructive">-{fmt(totals.deductions)}</TableCell>
+                  <TableCell colSpan={2} className="text-right font-bold text-success">+{fmt(totals.bonus + totals.commission)}</TableCell>
+                  <TableCell className="text-right font-bold">{fmt(totals.netPay)}</TableCell>
+                  <TableCell />
+                </TableRow>
+              </TableFooter>
+            </Table>
+          </CardContent>
+        </Card>
 
-      {/* New Payroll Entry Dialog */}
-      <Dialog open={newOpen} onOpenChange={setNewOpen}>
-        <DialogContent className="max-h-[85dvh] overflow-y-auto" onOpenAutoFocus={(e) => e.preventDefault()}>
-          <DialogHeader>
-            <DialogTitle>New Payroll Entry</DialogTitle>
-            <DialogDescription>Add a manual payroll record for {months[parseInt(selectedMonth)]} {selectedYear}.</DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-3">
-            <div className="space-y-1">
-              <Label>Employee Name *</Label>
-              <Input value={newForm.employeeName} onChange={e => setNewForm(prev => ({ ...prev, employeeName: e.target.value }))} placeholder="Full name" />
+        {}
+        <Dialog open={newOpen} onOpenChange={setNewOpen}>
+          <DialogContent className="max-h-[85dvh] overflow-y-auto" onOpenAutoFocus={(e) => e.preventDefault()}>
+            <DialogHeader>
+              <DialogTitle>New Payroll Entry</DialogTitle>
+              <DialogDescription>Add a manual payroll record for {months[parseInt(selectedMonth)]} {selectedYear}.</DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-3">
+              <div className="space-y-1">
+                <Label>Employee Name *</Label>
+                <Input value={newForm.employeeName} onChange={e => setNewForm(prev => ({ ...prev, employeeName: e.target.value }))} placeholder="Full name" />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label>Department</Label>
+                  <Input value={newForm.department} onChange={e => setNewForm(prev => ({ ...prev, department: e.target.value }))} placeholder="e.g. Finance" />
+                </div>
+                <div className="space-y-1">
+                  <Label>Gross Salary (M) *</Label>
+                  <Input type="number" value={newForm.salary} onChange={e => setNewForm(prev => ({ ...prev, salary: e.target.value }))} placeholder="0" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label>Tax (M)</Label>
+                  <Input type="number" value={newForm.tax} onChange={e => setNewForm(prev => ({ ...prev, tax: e.target.value }))} placeholder="0" />
+                </div>
+                <div className="space-y-1">
+                  <Label>Insurance (M)</Label>
+                  <Input type="number" value={newForm.insurance} onChange={e => setNewForm(prev => ({ ...prev, insurance: e.target.value }))} placeholder="0" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label>Other Deductions (M)</Label>
+                  <Input type="number" value={newForm.deduction} onChange={e => setNewForm(prev => ({ ...prev, deduction: e.target.value }))} placeholder="0" />
+                </div>
+                <div className="space-y-1">
+                  <Label>Bonus (M)</Label>
+                  <Input type="number" value={newForm.bonus} onChange={e => setNewForm(prev => ({ ...prev, bonus: e.target.value }))} placeholder="0" />
+                </div>
+              </div>
+              <div className="space-y-1">
+                <Label>Commission (M)</Label>
+                <Input type="number" value={newForm.commission} onChange={e => setNewForm(prev => ({ ...prev, commission: e.target.value }))} placeholder="0" />
+              </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label>Department</Label>
-                <Input value={newForm.department} onChange={e => setNewForm(prev => ({ ...prev, department: e.target.value }))} placeholder="e.g. Finance" />
-              </div>
-              <div className="space-y-1">
-                <Label>Gross Salary (M) *</Label>
-                <Input type="number" value={newForm.salary} onChange={e => setNewForm(prev => ({ ...prev, salary: e.target.value }))} placeholder="0" />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label>Tax (M)</Label>
-                <Input type="number" value={newForm.tax} onChange={e => setNewForm(prev => ({ ...prev, tax: e.target.value }))} placeholder="0" />
-              </div>
-              <div className="space-y-1">
-                <Label>Insurance (M)</Label>
-                <Input type="number" value={newForm.insurance} onChange={e => setNewForm(prev => ({ ...prev, insurance: e.target.value }))} placeholder="0" />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label>Other Deductions (M)</Label>
-                <Input type="number" value={newForm.deduction} onChange={e => setNewForm(prev => ({ ...prev, deduction: e.target.value }))} placeholder="0" />
-              </div>
-              <div className="space-y-1">
-                <Label>Bonus (M)</Label>
-                <Input type="number" value={newForm.bonus} onChange={e => setNewForm(prev => ({ ...prev, bonus: e.target.value }))} placeholder="0" />
-              </div>
-            </div>
-            <div className="space-y-1">
-              <Label>Commission (M)</Label>
-              <Input type="number" value={newForm.commission} onChange={e => setNewForm(prev => ({ ...prev, commission: e.target.value }))} placeholder="0" />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setNewOpen(false)}>Cancel</Button>
-            <Button onClick={handleNewPayroll}>Add Entry</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setNewOpen(false)}>Cancel</Button>
+              <Button onClick={handleNewPayroll}>Add Entry</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </div>
+    </PageBackground>
   );
 };
 
