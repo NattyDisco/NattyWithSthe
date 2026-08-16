@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -33,8 +33,10 @@ const DocumentForm = ({ open, onOpenChange, form, setForm, file, setFile, onSubm
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>{isEditing ? "Edit Document" : "Add Document"}</DialogTitle>
+        <DialogDescription>{isEditing ? "Update document details below." : "Upload a new document to the system."}</DialogDescription>
         </DialogHeader>
-        <div className="grid gap-4 py-4">
+        <div className="flex-1 overflow-y-auto min-h-0">
+          <div className="grid gap-4 py-2">
           <div className="space-y-1">
             <Label>Document Name</Label>
             <Input value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} placeholder="e.g. Trade License" />
@@ -48,7 +50,7 @@ const DocumentForm = ({ open, onOpenChange, form, setForm, file, setFile, onSubm
               </SelectContent>
             </Select>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
               <Label>Registered Date</Label>
               <Input type="date" value={form.registered_date} onChange={e => setForm(p => ({ ...p, registered_date: e.target.value }))} />
@@ -67,9 +69,13 @@ const DocumentForm = ({ open, onOpenChange, form, setForm, file, setFile, onSubm
             <Input type="file" onChange={e => setFile(e.target.files?.[0] || null)} />
           </div>
         </div>
-        <Button onClick={onSubmit} disabled={uploading} className="w-full">
-          {uploading ? "Saving..." : isEditing ? "Update Document" : "Add Document"}
-        </Button>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)} className="h-10">Cancel</Button>
+          <Button onClick={onSubmit} disabled={uploading} className="h-10">
+            {uploading ? "Saving..." : isEditing ? "Update Document" : "Add Document"}
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

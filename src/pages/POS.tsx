@@ -305,19 +305,19 @@ const POS = () => {
 
   return (
       <div className="space-y-6">
-        <div className="flex items-center justify-between flex-wrap gap-3">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">POS System</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">POS System</h1>
             <p className="text-muted-foreground">Point of sale and inventory management.</p>
           </div>
           <div className="flex gap-2 flex-wrap">
             <Button variant="outline" size="sm" onClick={() => navigate("/")} className="gap-1.5">
               <ArrowLeft className="h-4 w-4" /> Back
             </Button>
-            <Button variant="outline" onClick={() => { resetForm(); setAddOpen(true); }}>
+            <Button variant="outline" size="sm" onClick={() => { resetForm(); setAddOpen(true); }} className="h-9 sm:h-10">
             <Plus className="h-4 w-4 mr-1" />Add Product
           </Button>
-          <Button variant="outline" onClick={() => setSummaryOpen(true)}>
+          <Button variant="outline" size="sm" onClick={() => setSummaryOpen(true)} className="h-9 sm:h-10">
             <Calculator className="h-4 w-4 mr-1" />Daily Summary
           </Button>
         </div>
@@ -466,56 +466,64 @@ const POS = () => {
       </div>
 
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>Add New Product</DialogTitle>
             <DialogDescription>Fill in the product details below.</DialogDescription>
           </DialogHeader>
-          <div className="grid gap-3">
+          <div className="flex-1 overflow-y-auto min-h-0">
+            <div className="grid gap-3">
             <div className="space-y-1"><Label>Name *</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1"><Label>Price *</Label><Input type="number" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} /></div>
               <div className="space-y-1"><Label>Stock</Label><Input type="number" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} /></div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1"><Label>Category</Label><Input value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} /></div>
               <div className="space-y-1"><Label>SKU</Label><Input value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} /></div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1"><Label>Manufacturing Date</Label><Input type="date" value={form.manufacturingDate} onChange={(e) => setForm({ ...form, manufacturingDate: e.target.value })} /></div>
               <div className="space-y-1"><Label>Expiry Date</Label><Input type="date" value={form.expiryDate} onChange={(e) => setForm({ ...form, expiryDate: e.target.value })} /></div>
-            </div>
-          </div>
-          <DialogFooter><Button onClick={handleAddProduct}>Add Product</Button></DialogFooter>
-        </DialogContent>
+             </div>
+           </div>
+           </div>
+            <DialogFooter>
+             <Button variant="outline" onClick={() => setAddOpen(false)}>Cancel</Button>
+             <Button onClick={handleAddProduct} className="h-10">Add Product</Button>
+           </DialogFooter>
+         </DialogContent>
       </Dialog>
 
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>Edit Product</DialogTitle>
             <DialogDescription>Update product details and pricing.</DialogDescription>
           </DialogHeader>
-          <div className="grid gap-3">
+          <div className="flex-1 overflow-y-auto min-h-0">
+            <div className="grid gap-3">
             <div className="space-y-1"><Label>Name</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1"><Label>Price</Label><Input type="number" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} /></div>
               <div className="space-y-1"><Label>Stock</Label><Input type="number" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} /></div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1"><Label>Category</Label><Input value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} /></div>
               <div className="space-y-1"><Label>SKU</Label><Input value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} /></div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1"><Label>Manufacturing Date</Label><Input type="date" value={form.manufacturingDate} onChange={(e) => setForm({ ...form, manufacturingDate: e.target.value })} /></div>
               <div className="space-y-1"><Label>Expiry Date</Label><Input type="date" value={form.expiryDate} onChange={(e) => setForm({ ...form, expiryDate: e.target.value })} /></div>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="destructive" onClick={() => { handleDeleteProduct(editProduct!.id); setEditOpen(false); }}>Delete</Button>
-            <Button onClick={handleEditProduct}>Save Changes</Button>
-          </DialogFooter>
-        </DialogContent>
+             </div>
+           </div>
+           </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setEditOpen(false)} className="h-10">Cancel</Button>
+              <Button variant="destructive" onClick={() => { handleDeleteProduct(editProduct!.id); setEditOpen(false); }} className="h-10">Delete</Button>
+              <Button onClick={handleEditProduct} className="h-10">Save Changes</Button>
+            </DialogFooter>
+         </DialogContent>
       </Dialog>
 
       <Dialog open={discountOpen} onOpenChange={setDiscountOpen}>
@@ -524,11 +532,16 @@ const POS = () => {
             <DialogTitle>Apply Discount</DialogTitle>
             <DialogDescription>Enter discount percentage for this item.</DialogDescription>
           </DialogHeader>
-          <div className="space-y-2">
-            <Label>Discount (%)</Label>
-            <Input type="number" min="0" max="100" value={discountValue} onChange={(e) => setDiscountValue(e.target.value)} />
+          <div className="flex-1 overflow-y-auto min-h-0">
+            <div className="space-y-2">
+              <Label>Discount (%)</Label>
+              <Input type="number" min="0" max="100" value={discountValue} onChange={(e) => setDiscountValue(e.target.value)} />
+            </div>
           </div>
-          <DialogFooter><Button onClick={applyDiscount}>Apply</Button></DialogFooter>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDiscountOpen(false)} className="h-10">Cancel</Button>
+            <Button onClick={applyDiscount} className="h-10">Apply</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
@@ -538,6 +551,7 @@ const POS = () => {
             <DialogTitle className="flex items-center gap-2"><ReceiptText className="h-5 w-5" />Receipt</DialogTitle>
             <DialogDescription>Transaction completed successfully.</DialogDescription>
           </DialogHeader>
+          <div className="flex-1 overflow-y-auto min-h-0">
           {currentReceipt && (
             <div ref={receiptRef}>
               <div className="text-center mb-3">
@@ -547,7 +561,8 @@ const POS = () => {
                   <p className="text-xs text-muted-foreground">{currentReceipt.saleNumber}</p>
                 )}
               </div>
-              <table className="w-full text-sm">
+              <div className="overflow-x-auto">
+              <table className="w-full text-sm min-w-[240px]">
                 <thead>
                   <tr className="border-b border-dashed">
                     <th className="text-left py-1">Item</th>
@@ -571,6 +586,7 @@ const POS = () => {
                   })}
                 </tbody>
               </table>
+              </div>
               <div className="border-t border-dashed mt-2 pt-2 space-y-1 text-sm">
                 <div className="flex justify-between"><span>Subtotal</span><span>{CUR} {currentReceipt.subtotal.toFixed(2)}</span></div>
                 {currentReceipt.discountTotal > 0 && (
@@ -594,6 +610,7 @@ const POS = () => {
               <p className="text-center text-xs text-muted-foreground mt-4">Thank you for your purchase!</p>
             </div>
           )}
+          </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setReceiptOpen(false)}>Close</Button>
             <Button onClick={printReceipt}><Printer className="h-4 w-4 mr-2" />Print</Button>
@@ -607,8 +624,9 @@ const POS = () => {
             <DialogTitle className="flex items-center gap-2"><Calculator className="h-5 w-5" />Daily Tax Summary</DialogTitle>
             <DialogDescription>End-of-day tax and sales summary.</DialogDescription>
           </DialogHeader>
-          <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-3">
+          <div className="flex-1 overflow-y-auto min-h-0">
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Card><CardContent className="p-4 text-center"><p className="text-xs text-muted-foreground">Transactions</p><p className="text-2xl font-bold">{todaySales.length}</p></CardContent></Card>
               <Card><CardContent className="p-4 text-center"><p className="text-xs text-muted-foreground">Subtotal</p><p className="text-2xl font-bold">{CUR} {dailySubtotal.toFixed(2)}</p></CardContent></Card>
               <Card><CardContent className="p-4 text-center"><p className="text-xs text-muted-foreground">Discounts</p><p className="text-2xl font-bold text-destructive">-{CUR} {dailyDiscount.toFixed(2)}</p></CardContent></Card>
@@ -616,7 +634,8 @@ const POS = () => {
             </div>
             <Card><CardContent className="p-4 text-center"><p className="text-xs text-muted-foreground">Total Revenue</p><p className="text-3xl font-bold">{CUR} {dailyTotal.toFixed(2)}</p></CardContent></Card>
           </div>
-          <DialogFooter><Button variant="outline" onClick={() => setSummaryOpen(false)}>Close</Button></DialogFooter>
+          </div>
+          <DialogFooter><Button variant="outline" onClick={() => setSummaryOpen(false)} className="h-10">Close</Button></DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

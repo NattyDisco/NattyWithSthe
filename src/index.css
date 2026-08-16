@@ -121,6 +121,30 @@
   .animate-glow {
     animation: glow 2s ease-in-out infinite alternate;
   }
+
+  .table-responsive {
+    @apply overflow-x-auto;
+  }
+
+  .btn-stack {
+    @apply flex flex-col sm:flex-row gap-2;
+  }
+
+  .touch-manipulation {
+    touch-action: manipulation;
+  }
+}
+
+@media (max-width: 480px) {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 @keyframes enter {

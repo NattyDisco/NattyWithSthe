@@ -1,13 +1,15 @@
 import { useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 import { STATUS_COLORS, STATUS_LABEL, type AttendanceRow } from "@/lib/employeeApi";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Clock, LogIn, LogOut, StickyNote } from "lucide-react";
+import type { HolidayInfo } from "@/lib/holidays";
 
 interface Props {
   year: number;
   month: number; // 0-indexed
   records: AttendanceRow[];
+  holidays?: HolidayInfo[];
   onSelectDate?: (date: string) => void;
 }
 
@@ -15,7 +17,7 @@ const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 const fmtTime = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—");
 
-export const AttendanceCalendar = ({ year, month, records, onSelectDate }: Props) => {
+export const AttendanceCalendar = ({ year, month, records, holidays, onSelectDate }: Props) => {
   const [selected, setSelected] = useState<AttendanceRow | null>(null);
 
   const byDate = useMemo(() => {
@@ -23,6 +25,12 @@ export const AttendanceCalendar = ({ year, month, records, onSelectDate }: Props
     for (const r of records) map.set(r.date, r);
     return map;
   }, [records]);
+
+  const holidayByDate = useMemo(() => {
+    const map = new Map<string, HolidayInfo>();
+    for (const h of holidays || []) map.set(h.holiday_date, h);
+    return map;
+  }, [holidays]);
 
   const firstDay = new Date(year, month, 1);
   // Convert Sun=0..Sat=6 to Mon=0..Sun=6
@@ -56,28 +64,39 @@ export const AttendanceCalendar = ({ year, month, records, onSelectDate }: Props
           if (d === null) return <div key={`e${i}`} />;
           const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
           const rec = byDate.get(dateStr);
+          const holiday = holidayByDate.get(dateStr);
           const dow = new Date(year, month, d).getDay();
           const isWeekend = dow === 0 || dow === 6;
-          const color = rec ? STATUS_COLORS[rec.status] || "#9ca3af" : isWeekend ? "#9ca3af" : undefined;
+          const isHoliday = !!holiday;
+          const isToday = new Date().toISOString().split("T")[0] === dateStr;
+          const color = rec ? STATUS_COLORS[rec.status] || "#9ca3af" : isHoliday ? "#6366f1" : isWeekend ? "#9ca3af" : undefined;
+          const label = rec ? STATUS_LABEL[rec.status] || rec.status : isHoliday ? "Holiday" : dateStr;
           return (
             <button
               key={d}
               type="button"
               onClick={() => handleClick(d)}
+              title={holiday ? `${holiday.holiday_name}\n${new Date(dateStr).toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" })}` : label}
               className={cn(
                 "aspect-square rounded-lg text-xs flex flex-col items-center justify-center border transition-all",
                 "hover:scale-[1.03] hover:shadow-sm",
+                isToday && "ring-2 ring-primary/30",
+                isWeekend && !rec && !isHoliday && "bg-muted/20",
                 color
                   ? "text-white border-transparent font-medium"
                   : "border-border/60 text-muted-foreground bg-muted/30"
               )}
               style={color ? { backgroundColor: color } : undefined}
-              title={rec ? STATUS_LABEL[rec.status] || rec.status : dateStr}
             >
               <span className="font-semibold">{d}</span>
               {rec && (
                 <span className="text-[9px] leading-none mt-0.5 opacity-90 max-w-full truncate px-0.5">
                   {STATUS_LABEL[rec.status] || rec.status}
+                </span>
+              )}
+              {!rec && isHoliday && (
+                <span className="text-[9px] leading-none mt-0.5 opacity-90 max-w-full truncate px-0.5">
+                  H
                 </span>
               )}
             </button>
@@ -91,6 +110,7 @@ export const AttendanceCalendar = ({ year, month, records, onSelectDate }: Props
             <DialogTitle>
               {selected && new Date(selected.date).toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" })}
             </DialogTitle>
+            <DialogDescription>Attendance details for this date.</DialogDescription>
           </DialogHeader>
           {selected && (
             <div className="space-y-3 text-sm">

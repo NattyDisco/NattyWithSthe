@@ -30,38 +30,41 @@ export const CompanyProvider: React.FC<{ children: React.ReactNode }> = ({ child
         return;
       }
 
-      // Global owner sees all companies
-      const { data: globalCheck } = await supabase.rpc("is_global_owner");
-      if (globalCheck) {
-        const { data: allCompanies } = await supabase.from("companies").select("*");
-        setCompanies(allCompanies || []);
-        setCompany(null);
-        setLoading(false);
-        return;
-      }
+      // Try to load user roles and company
+      try {
+        const { data: userRoles } = await supabase
+          .from("user_roles")
+          .select("company_id, role")
+          .eq("user_id", user.id)
+          .limit(1);
 
-      // Regular users see their company
-      const { data: userRoles } = await supabase
-        .from("user_roles")
-        .select("company_id")
-        .eq("user_id", user.id)
-        .limit(1);
-
-      if (userRoles && userRoles.length > 0) {
-        const companyId = userRoles[0].company_id;
-        const { data: companyData } = await supabase
-          .from("companies")
-          .select("*")
-          .eq("id", companyId)
-          .maybeSingle();
-        setCompany(companyData);
-        setCompanies(companyData ? [companyData] : []);
-      } else {
+        if (userRoles && userRoles.length > 0) {
+          const companyId = userRoles[0].company_id;
+          if (companyId) {
+            const { data: companyData } = await supabase
+              .from("companies")
+              .select("*")
+              .eq("id", companyId)
+              .maybeSingle();
+            setCompany(companyData);
+            setCompanies(companyData ? [companyData] : []);
+          } else {
+            setCompany(null);
+            setCompanies([]);
+          }
+        } else {
+          setCompany(null);
+          setCompanies([]);
+        }
+      } catch (queryError) {
+        console.warn("Company/role query failed:", queryError);
         setCompany(null);
         setCompanies([]);
       }
     } catch (error) {
       console.error("Error loading company:", error);
+      setCompany(null);
+      setCompanies([]);
     } finally {
       setLoading(false);
     }

@@ -152,14 +152,14 @@ const Documents = () => {
       <div className="space-y-6">
         <div className="flex items-center justify-between flex-wrap gap-4">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">Document Management</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Document Management</h1>
             <p className="text-muted-foreground">Track documents, uploads, and expiry dates.</p>
           </div>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={() => navigate("/")} className="gap-1.5">
               <ArrowLeft className="h-4 w-4" /> Back
             </Button>
-            <Button onClick={() => { resetForm(); setOpen(true); }}>
+            <Button onClick={() => { resetForm(); setOpen(true); }} size="sm" className="h-9 sm:h-10">
               <Plus className="h-4 w-4 mr-2" />Add Document
             </Button>
           </div>
@@ -171,18 +171,18 @@ const Documents = () => {
           <Card className="border-destructive/50 bg-destructive/5">
             <CardContent className="pt-4 pb-4">
               <div className="flex items-center gap-2 mb-3">
-                <AlertTriangle className="h-5 w-5 text-destructive" />
-                <span className="font-semibold text-destructive">Expiry Alerts ({urgentDocs.length})</span>
+                <AlertTriangle className="h-4 w-4 sm:h-5 sm:w-5 text-destructive" />
+                <span className="font-semibold text-destructive text-sm sm:text-base">Expiry Alerts ({urgentDocs.length})</span>
               </div>
               <ul className="space-y-2">
                 {urgentDocs.map(doc => {
                   const s = getExpiryStatus(doc.expiry_date);
                   return (
                     <li key={doc.id} className="text-sm flex items-center gap-2">
-                      <s.icon className="h-3.5 w-3.5 text-destructive" />
-                      <span className="font-medium">{doc.name}</span>
-                      <span className="text-muted-foreground">({doc.type})</span>
-                      <span className="text-destructive font-medium ml-auto">{s.label}</span>
+                      <s.icon className="h-3.5 w-3.5 text-destructive shrink-0" />
+                      <span className="font-medium truncate">{doc.name}</span>
+                      <span className="text-muted-foreground hidden sm:inline">({doc.type})</span>
+                      <span className="text-destructive font-medium ml-auto text-xs sm:text-sm">{s.label}</span>
                     </li>
                   );
                 })}
@@ -193,22 +193,22 @@ const Documents = () => {
 
         <Card>
           <CardHeader className="pb-4">
-            <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
-              <CardTitle className="text-lg">All Documents</CardTitle>
+            <div className="flex flex-col gap-3">
+              <CardTitle className="text-base sm:text-lg">All Documents</CardTitle>
               <div className="flex flex-wrap gap-2">
-                <div className="relative">
+                <div className="relative flex-1 min-w-[140px] sm:min-w-[180px]">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input placeholder="Search..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9 w-[180px]" />
+                  <Input placeholder="Search..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9 w-full" />
                 </div>
                 <Select value={filterType} onValueChange={setFilterType}>
-                  <SelectTrigger className="w-[140px]"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="w-[120px] sm:w-[140px]"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Types</SelectItem>
                     {docTypes.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
                   </SelectContent>
                 </Select>
                 <Select value={filterStatus} onValueChange={setFilterStatus}>
-                  <SelectTrigger className="w-[140px]"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="w-[120px] sm:w-[140px]"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Status</SelectItem>
                     <SelectItem value="valid">Valid</SelectItem>

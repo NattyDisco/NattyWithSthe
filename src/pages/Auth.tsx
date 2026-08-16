@@ -100,6 +100,22 @@ const Auth = () => {
         return;
       }
 
+      if (matched.company_id) {
+        const { data: company, error: companyError } = await anonSupabase
+          .from("companies")
+          .select("status")
+          .eq("id", matched.company_id)
+          .maybeSingle();
+
+        if (companyError) {
+          console.error("Company lookup error:", companyError);
+        } else if (company && company.status !== "active") {
+          setLoginError("Your company is not active. Please contact support.");
+          setLoading(false);
+          return;
+        }
+      }
+
       sessionStorage.setItem(
         "employee_session",
         JSON.stringify({
@@ -140,7 +156,7 @@ const Auth = () => {
 
       const { data: roleData } = await supabase
         .from("user_roles")
-        .select("role")
+        .select("role, company_id")
         .eq("user_id", data.user.id)
         .in("role", ["super_admin", "admin", "manager"])
         .maybeSingle();
@@ -168,6 +184,23 @@ const Auth = () => {
         setLoginError("This account is not authorized to access the admin panel.");
         setLoading(false);
         return;
+      }
+
+      if (roleData.company_id) {
+        const { data: company, error: companyError } = await supabase
+          .from("companies")
+          .select("status")
+          .eq("id", roleData.company_id)
+          .maybeSingle();
+
+        if (companyError) {
+          console.error("Company lookup error:", companyError);
+        } else if (company && company.status !== "active") {
+          await supabase.auth.signOut();
+          setLoginError("Your company is not active. Please contact support.");
+          setLoading(false);
+          return;
+        }
       }
 
       toast.success("Welcome Admin!");
@@ -355,7 +388,7 @@ const Auth = () => {
                   </Button>
                 </form>
 
-                <div className="mt-5 text-center">
+                <div className="mt-5 text-center space-y-2">
                   <button
                     type="button"
                     className="text-muted-foreground hover:text-foreground underline text-sm transition-colors"
@@ -363,6 +396,16 @@ const Auth = () => {
                   >
                     Forgot password?
                   </button>
+                  <p className="text-sm text-muted-foreground">
+                    Don't have an account?{" "}
+                    <button
+                      type="button"
+                      className="text-primary hover:underline font-medium transition-colors"
+                      onClick={() => navigate("/register-company")}
+                    >
+                      Register your company
+                    </button>
+                  </p>
                 </div>
               </>
             )}

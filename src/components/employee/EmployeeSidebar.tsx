@@ -9,19 +9,24 @@ import {
   Bell,
   LogOut,
   Building2,
+  Plus,
+  Home,
 } from "lucide-react";
 import { useEmployeeSession, clearEmployeeSession } from "@/hooks/useEmployeeSession";
 import { useNavigate } from "react-router-dom";
 import { useSystemSettings } from "@/context/SystemSettingsContext";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 
 const NAV = [
-  { to: "/employee/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/employee/attendance", label: "Attendance", icon: CalendarDays },
-  { to: "/employee/leave", label: "Leave", icon: CalendarOff },
-  { to: "/employee/documents", label: "Documents", icon: FileText },
-  { to: "/employee/profile", label: "My Profile", icon: UserCircle },
-  { to: "/employee/notifications", label: "Notifications", icon: Bell },
+  { to: "/employee/dashboard", label: "Dashboard", icon: LayoutDashboard, badge: 0 },
+  { to: "/employee/attendance", label: "Attendance", icon: CalendarDays, badge: 0 },
+  { to: "/employee/leave", label: "Leave", icon: CalendarOff, badge: 0 },
+  { to: "/employee/leave/apply", label: "Apply for Leave", icon: Plus, badge: 0 },
+  { to: "/employee/leave/history", label: "Leave History", icon: FileText, badge: 0 },
+  { to: "/employee/documents", label: "Documents", icon: FileText, badge: 0 },
+  { to: "/employee/notifications", label: "Notifications", icon: Bell, badge: 3 },
+  { to: "/employee/profile", label: "My Profile", icon: UserCircle, badge: 0 },
 ];
 
 export const EmployeeSidebar = () => {
@@ -61,7 +66,12 @@ export const EmployeeSidebar = () => {
             }
           >
             <item.icon className="h-4 w-4" />
-            {item.label}
+            <span className="flex-1">{item.label}</span>
+            {item.badge && item.badge > 0 && (
+              <Badge variant="secondary" className="ml-auto h-5 px-1.5 text-xs">
+                {item.badge}
+              </Badge>
+            )}
           </NavLink>
         ))}
       </nav>

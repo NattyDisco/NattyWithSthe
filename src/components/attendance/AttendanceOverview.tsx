@@ -109,21 +109,21 @@ const AttendanceOverview = () => {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="rounded-md border">
+          <div className="rounded-md border overflow-auto">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Employee</TableHead>
-                  <TableHead>Department</TableHead>
-                  <TableHead className="text-center">Status</TableHead>
+                  <TableHead className="whitespace-nowrap">Employee</TableHead>
+                  <TableHead className="whitespace-nowrap">Department</TableHead>
+                  <TableHead className="text-center whitespace-nowrap">Status</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {todayStatuses.map(emp => (
                   <TableRow key={emp.id}>
-                    <TableCell className="font-medium">{emp.name}</TableCell>
-                    <TableCell className="text-muted-foreground">{emp.department}</TableCell>
-                    <TableCell className="text-center">{statusBadge(emp.status)}</TableCell>
+                    <TableCell className="font-medium whitespace-nowrap">{emp.name}</TableCell>
+                    <TableCell className="text-muted-foreground whitespace-nowrap">{emp.department}</TableCell>
+                    <TableCell className="text-center whitespace-nowrap">{statusBadge(emp.status)}</TableCell>
                   </TableRow>
                 ))}
                 {todayStatuses.length === 0 && !loading && (

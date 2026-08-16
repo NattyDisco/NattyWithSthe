@@ -98,47 +98,51 @@ const CheckInOut = () => {
         <CardDescription>{new Date().toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" })}</CardDescription>
       </CardHeader>
       <CardContent className="p-0">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Employee</TableHead>
-              <TableHead>Department</TableHead>
-              <TableHead>Check-In</TableHead>
-              <TableHead>Check-Out</TableHead>
-              <TableHead>Hours</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">Action</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {employees.map((emp) => {
-              const r = recordFor(emp.id);
-              return (
-                <TableRow key={emp.id}>
-                  <TableCell className="font-medium">{emp.name}</TableCell>
-                  <TableCell><Badge variant="secondary">{emp.department}</Badge></TableCell>
-                  <TableCell>{fmtTime(r?.check_in ?? null)}</TableCell>
-                  <TableCell>{fmtTime(r?.check_out ?? null)}</TableCell>
-                  <TableCell>{r?.hours_worked ?? "—"}</TableCell>
-                  <TableCell>
-                    {r?.check_out ? <Badge>Done</Badge> : r?.check_in ? <Badge variant="secondary">In</Badge> : <Badge variant="outline">—</Badge>}
-                  </TableCell>
-                  <TableCell className="text-right space-x-2">
-                    <Button size="sm" variant="outline" onClick={() => checkIn(emp.id)} disabled={!!r?.check_in && !r.check_out}>
-                      <LogIn className="h-3 w-3 mr-1" />In
-                    </Button>
-                    <Button size="sm" onClick={() => checkOut(emp.id)} disabled={!r?.check_in || !!r?.check_out}>
-                      <LogOut className="h-3 w-3 mr-1" />Out
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-            {employees.length === 0 && (
-              <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-6">No employees yet.</TableCell></TableRow>
-            )}
-          </TableBody>
-        </Table>
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="whitespace-nowrap">Employee</TableHead>
+                <TableHead className="whitespace-nowrap">Department</TableHead>
+                <TableHead className="whitespace-nowrap">Check-In</TableHead>
+                <TableHead className="whitespace-nowrap">Check-Out</TableHead>
+                <TableHead className="whitespace-nowrap">Hours</TableHead>
+                <TableHead className="whitespace-nowrap">Status</TableHead>
+                <TableHead className="text-right whitespace-nowrap">Action</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {employees.map((emp) => {
+                const r = recordFor(emp.id);
+                return (
+                  <TableRow key={emp.id}>
+                    <TableCell className="font-medium whitespace-nowrap">{emp.name}</TableCell>
+                    <TableCell><Badge variant="secondary">{emp.department}</Badge></TableCell>
+                    <TableCell className="whitespace-nowrap">{fmtTime(r?.check_in ?? null)}</TableCell>
+                    <TableCell className="whitespace-nowrap">{fmtTime(r?.check_out ?? null)}</TableCell>
+                    <TableCell className="whitespace-nowrap">{r?.hours_worked ?? "—"}</TableCell>
+                    <TableCell>
+                      {r?.check_out ? <Badge>Done</Badge> : r?.check_in ? <Badge variant="secondary">In</Badge> : <Badge variant="outline">—</Badge>}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <Button size="sm" variant="outline" onClick={() => checkIn(emp.id)} disabled={!!r?.check_in && !r.check_out} className="h-8 text-xs">
+                          <LogIn className="h-3 w-3 mr-1" />In
+                        </Button>
+                        <Button size="sm" onClick={() => checkOut(emp.id)} disabled={!r?.check_in || !!r?.check_out} className="h-8 text-xs">
+                          <LogOut className="h-3 w-3 mr-1" />Out
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+              {employees.length === 0 && (
+                <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-6">No employees yet.</TableCell></TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
         {loading && <p className="text-xs text-muted-foreground text-center py-2">Loading...</p>}
       </CardContent>
     </Card>

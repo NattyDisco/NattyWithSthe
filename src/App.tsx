@@ -19,6 +19,12 @@ import Dashboard from "./pages/Dashboard";
 import Tasks from "./pages/Tasks";
 import Attendance from "./pages/Attendance";
 import LeaveRequests from "./pages/LeaveRequests";
+import LeaveTypes from "./pages/admin/LeaveTypes";
+import LeavePolicies from "./pages/admin/LeavePolicies";
+import LeaveBalances from "./pages/admin/LeaveBalances";
+import LeaveSettings from "./pages/admin/LeaveSettings";
+import PublicHolidays from "./pages/admin/PublicHolidays";
+import CompanyApprovals from "./pages/admin/CompanyApprovals";
 import Payroll from "./pages/Payroll";
 import Employees from "./pages/Employees";
 import Documents from "./pages/Documents";
@@ -27,11 +33,19 @@ import POSLayout from "./pages/pos/POSLayout";
 import SettingsPage from "./pages/Settings";
 import Announcements from "./pages/Announcements";
 import Reports from "./pages/Reports";
+import LeaveReports from "./pages/hr/LeaveReports";
+import LeaveDashboard from "./pages/hr/LeaveDashboard";
+import LeaveApprovals from "./pages/manager/LeaveApprovals";
+import TeamCalendar from "./pages/manager/TeamCalendar";
+import LeaveManagementIndex from "./pages/leave-management";
 
 // Employee Pages
 import EmployeeDashboard from "./pages/employee/Dashboard";
 import EmployeeAttendance from "./pages/employee/Attendance";
-import EmployeeLeave from "./pages/employee/Leave";
+import EmployeeLeaveDashboard from "./pages/employee/LeaveDashboard";
+import EmployeeLeaveApply from "./pages/employee/LeaveApply";
+import EmployeeLeaveHistory from "./pages/employee/LeaveHistory";
+import EmployeeLeaveDetails from "./pages/employee/LeaveDetails";
 import EmployeeDocuments from "./pages/employee/Documents";
 import EmployeeProfile from "./pages/employee/Profile";
 import EmployeeNotifications from "./pages/employee/Notifications";
@@ -102,6 +116,12 @@ const AppContent = () => {
           <Route path="tasks" element={<Tasks />} />
           <Route path="attendance" element={<Attendance />} />
           <Route path="leave-requests" element={<LeaveRequests />} />
+          <Route path="leave-types" element={<LeaveTypes />} />
+          <Route path="leave-policies" element={<LeavePolicies />} />
+          <Route path="leave-balances" element={<LeaveBalances />} />
+          <Route path="leave-settings" element={<LeaveSettings />} />
+          <Route path="public-holidays" element={<PublicHolidays />} />
+          <Route path="company-approvals" element={<CompanyApprovals />} />
           <Route path="payroll" element={<Payroll />} />
           <Route path="employees" element={<Employees />} />
           <Route path="documents" element={<Documents />} />
@@ -110,6 +130,11 @@ const AppContent = () => {
           <Route path="reports" element={<Reports />} />
           <Route path="pos" element={<POSLayout />} />
           <Route path="settings" element={<SettingsPage />} />
+          <Route path="leave-approvals" element={<LeaveApprovals />} />
+          <Route path="team-calendar" element={<TeamCalendar />} />
+          <Route path="leave-management" element={<LeaveManagementIndex />} />
+          <Route path="hr/leave-dashboard" element={<LeaveDashboard />} />
+          <Route path="hr/leave-reports" element={<LeaveReports />} />
         </Route>
 
         {/* Employee Routes */}
@@ -124,7 +149,10 @@ const AppContent = () => {
           <Route index element={<Navigate to="/employee/dashboard" replace />} />
           <Route path="dashboard" element={<EmployeeDashboard />} />
           <Route path="attendance" element={<EmployeeAttendance />} />
-          <Route path="leave" element={<EmployeeLeave />} />
+          <Route path="leave" element={<EmployeeLeaveDashboard />} />
+          <Route path="leave/apply" element={<EmployeeLeaveApply />} />
+          <Route path="leave/history" element={<EmployeeLeaveHistory />} />
+          <Route path="leave/:id" element={<EmployeeLeaveDetails />} />
           <Route path="documents" element={<EmployeeDocuments />} />
           <Route path="profile" element={<EmployeeProfile />} />
           <Route path="notifications" element={<EmployeeNotifications />} />

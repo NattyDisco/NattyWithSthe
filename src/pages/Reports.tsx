@@ -26,14 +26,16 @@ const Reports = () => {
         </div>
 
         <Tabs defaultValue="employees" className="space-y-4">
-          <TabsList className="grid w-full grid-cols-6">
-            <TabsTrigger value="employees">Employees</TabsTrigger>
-            <TabsTrigger value="attendance">Attendance</TabsTrigger>
-            <TabsTrigger value="documents">Documents</TabsTrigger>
-            <TabsTrigger value="leave">Leave</TabsTrigger>
-            <TabsTrigger value="tasks">Tasks</TabsTrigger>
-            <TabsTrigger value="pos">POS Sales</TabsTrigger>
-          </TabsList>
+          <div className="w-full overflow-x-auto">
+            <TabsList className="grid grid-cols-3 sm:grid-cols-6 min-w-[420px]">
+              <TabsTrigger value="employees">Employees</TabsTrigger>
+              <TabsTrigger value="attendance">Attendance</TabsTrigger>
+              <TabsTrigger value="documents">Docs</TabsTrigger>
+              <TabsTrigger value="leave">Leave</TabsTrigger>
+              <TabsTrigger value="tasks">Tasks</TabsTrigger>
+              <TabsTrigger value="pos">POS</TabsTrigger>
+            </TabsList>
+          </div>
 
           <TabsContent value="employees" className="animate-enter"><EmployeeReports /></TabsContent>
           <TabsContent value="attendance" className="animate-enter"><AttendanceReports /></TabsContent>

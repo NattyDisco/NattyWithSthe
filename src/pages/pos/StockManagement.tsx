@@ -388,14 +388,15 @@ const StockManagement = () => {
 
       {/* Add/Edit Product Dialog */}
       <Dialog open={productDialogOpen} onOpenChange={setProductDialogOpen}>
-        <DialogContent className="max-h-[85dvh] overflow-y-auto" onOpenAutoFocus={(e) => e.preventDefault()}>
+        <DialogContent className="max-w-2xl" onOpenAutoFocus={(e) => e.preventDefault()}>
           <DialogHeader>
             <DialogTitle>{editingProduct ? "Edit Product" : "Add Product"}</DialogTitle>
             <DialogDescription>
               {editingProduct ? "Update product details below." : "Enter the new product details."}
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="flex-1 overflow-y-auto min-h-0">
+            <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1 sm:col-span-2">
               <Label>Name *</Label>
               <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Product name" />
@@ -427,15 +428,16 @@ const StockManagement = () => {
               <Label>Expiry Date</Label>
               <Input type="date" value={form.expiryDate ?? ""}
                 onChange={(e) => setForm({ ...form, expiryDate: e.target.value })} />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setProductDialogOpen(false)}>Cancel</Button>
-            <Button onClick={handleSaveProduct} disabled={saving || !form.name.trim()}>
-              {saving ? "Saving..." : editingProduct ? "Save Changes" : "Add Product"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
+             </div>
+           </div>
+           </div>
+           <DialogFooter>
+             <Button variant="outline" onClick={() => setProductDialogOpen(false)} className="h-10">Cancel</Button>
+             <Button onClick={handleSaveProduct} disabled={saving || !form.name.trim()} className="h-10">
+               {saving ? "Saving..." : editingProduct ? "Save Changes" : "Add Product"}
+             </Button>
+           </DialogFooter>
+         </DialogContent>
       </Dialog>
 
       {/* Quick Price Edit Dialog */}
@@ -476,12 +478,13 @@ const StockManagement = () => {
 
       {/* Adjust Stock Dialog */}
       <Dialog open={adjustOpen} onOpenChange={setAdjustOpen}>
-        <DialogContent className="max-h-[85dvh] overflow-y-auto" onOpenAutoFocus={(e) => e.preventDefault()}>
+        <DialogContent className="max-w-lg" onOpenAutoFocus={(e) => e.preventDefault()}>
           <DialogHeader>
             <DialogTitle>Adjust Stock — {adjustProduct?.name}</DialogTitle>
             <DialogDescription>Current stock: {adjustProduct?.stock} units</DialogDescription>
           </DialogHeader>
-          <div className="grid gap-3">
+          <div className="flex-1 overflow-y-auto min-h-0">
+            <div className="grid gap-3">
             <div className="space-y-1">
               <Label>Adjustment Type</Label>
               <Select value={adjustForm.type} onValueChange={(v) => setAdjustForm({ ...adjustForm, type: v as any })}>
@@ -502,21 +505,27 @@ const StockManagement = () => {
               <Input value={adjustForm.reason} onChange={(e) => setAdjustForm({ ...adjustForm, reason: e.target.value })} placeholder="e.g. Restock, Damaged, Count correction" />
             </div>
           </div>
-          <DialogFooter><Button onClick={handleAdjust}>Apply Adjustment</Button></DialogFooter>
+          </div>
+           <DialogFooter>
+            <Button variant="outline" onClick={() => setAdjustOpen(false)} className="h-10">Cancel</Button>
+            <Button onClick={handleAdjust} className="h-10">Apply Adjustment</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* History Dialog */}
       <Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
-        <DialogContent className="max-w-2xl max-h-[85dvh] overflow-y-auto">
+        <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>Stock Adjustment History</DialogTitle>
             <DialogDescription>Recent stock changes and adjustments (this session).</DialogDescription>
           </DialogHeader>
-          {history.length === 0 ? (
+          <div className="flex-1 overflow-y-auto min-h-0">
+            {history.length === 0 ? (
             <p className="text-center text-muted-foreground py-6">No adjustments recorded yet.</p>
           ) : (
-            <Table>
+            <div className="overflow-x-auto">
+              <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Date</TableHead>
@@ -545,9 +554,11 @@ const StockManagement = () => {
                   </TableRow>
                 ))}
               </TableBody>
-            </Table>
-          )}
-        </DialogContent>
+             </Table>
+             </div>
+            )}
+            </div>
+          </DialogContent>
       </Dialog>
     </div>
   );

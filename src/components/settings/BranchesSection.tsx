@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { useBranches } from "@/hooks/useBranches";
 import { useUserRole } from "@/hooks/useUserRole";
@@ -37,14 +37,19 @@ const BranchesSection = () => {
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4 mr-1" />Add</Button></DialogTrigger>
             <DialogContent>
-              <DialogHeader><DialogTitle>Add Branch</DialogTitle></DialogHeader>
-              <div className="space-y-3">
+              <DialogHeader><DialogTitle>Add Branch</DialogTitle><DialogDescription>Add a new business location for your company.</DialogDescription></DialogHeader>
+              <div className="flex-1 overflow-y-auto min-h-0">
+                <div className="space-y-3">
                 <div><Label>Name *</Label><Input value={name} onChange={(e) => setName(e.target.value)} /></div>
                 <div><Label>Address</Label><Input value={address} onChange={(e) => setAddress(e.target.value)} /></div>
                 <div><Label>Phone</Label><Input value={phone} onChange={(e) => setPhone(e.target.value)} /></div>
-                <Button onClick={handleAdd} className="w-full">Create</Button>
               </div>
-            </DialogContent>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setOpen(false)} className="h-10">Cancel</Button>
+              <Button onClick={handleAdd} className="h-10">Create</Button>
+            </DialogFooter>
+          </DialogContent>
           </Dialog>
         )}
       </CardHeader>

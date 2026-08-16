@@ -1,11 +1,19 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { EmployeeSearchSelect } from "@/components/EmployeeSearchSelect";
 import { useEmployees } from "@/context/EmployeeContext";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
@@ -19,9 +27,16 @@ interface ReportData {
   daysLeave: number;
   daysHoliday: number;
   daysSick: number;
+  daysHalfDay: number;
   totalRecords: number;
   totalCalendarDays: number;
   attendanceRate: number;
+}
+
+interface AllEmployeesReportRow {
+  id: string;
+  name: string;
+  data: ReportData;
 }
 
 const AttendanceReport = () => {
@@ -33,6 +48,10 @@ const AttendanceReport = () => {
   const [loading, setLoading] = useState(false);
   const [allEmployeesReport, setAllEmployeesReport] = useState<Array<{ id: string; name: string; data: ReportData }>>([]);
   const [reportMode, setReportMode] = useState<'single' | 'all'>('single');
+
+  useEffect(() => {
+    if (!reportFrom || !reportTo) return;
+  }, [reportFrom, reportTo]);
 
   const generateSingleReport = async () => {
     if (!reportEmployee || !reportFrom || !reportTo) {
@@ -63,7 +82,8 @@ const AttendanceReport = () => {
         daysAbsent: result?.days_absent ?? 0,
         daysLeave: result?.days_leave ?? 0,
         daysHoliday: result?.days_holiday ?? 0,
-        daysSick: result?.days_half_day ?? 0,
+         daysSick: 0,
+         daysHalfDay: result?.days_half_day ?? 0,
         totalRecords: result?.total_records ?? 0,
         totalCalendarDays,
         attendanceRate: totalCalendarDays > 0 ? Math.round((daysPresent / totalCalendarDays) * 100) : 0,
@@ -110,7 +130,8 @@ const AttendanceReport = () => {
               daysAbsent: r.days_absent ?? 0,
               daysLeave: r.days_leave ?? 0,
               daysHoliday: r.days_holiday ?? 0,
-              daysSick: r.days_half_day ?? 0,
+              daysSick: 0,
+              daysHalfDay: r.days_half_day ?? 0,
               totalRecords: r.total_records ?? 0,
               totalCalendarDays,
               attendanceRate: totalCalendarDays > 0 ? Math.round((daysPresent / totalCalendarDays) * 100) : 0,
@@ -143,11 +164,12 @@ const AttendanceReport = () => {
         </CardHeader>
         <CardContent className="space-y-4">
           {/* Report mode toggle */}
-          <div className="flex gap-2">
+          <div className="flex flex-col sm:flex-row gap-2">
             <Button
               variant={reportMode === 'single' ? 'default' : 'outline'}
               size="sm"
               onClick={() => setReportMode('single')}
+              className="w-full sm:w-auto"
             >
               Single Employee
             </Button>
@@ -155,23 +177,21 @@ const AttendanceReport = () => {
               variant={reportMode === 'all' ? 'default' : 'outline'}
               size="sm"
               onClick={() => setReportMode('all')}
+              className="w-full sm:w-auto"
             >
               All Employees
             </Button>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
             {reportMode === 'single' && (
               <div>
-                <label className="text-sm font-medium mb-2 block">Employee</label>
-                <Select value={reportEmployee} onValueChange={setReportEmployee}>
-                  <SelectTrigger><SelectValue placeholder="Select employee" /></SelectTrigger>
-                  <SelectContent>
-                    {employees.map(emp => (
-                      <SelectItem key={emp.id} value={emp.id}>{emp.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <EmployeeSearchSelect
+                  value={reportEmployee}
+                  onValueChange={setReportEmployee}
+                  label="Employee"
+                  placeholder="Select employee"
+                />
               </div>
             )}
             <div>
@@ -203,7 +223,7 @@ const AttendanceReport = () => {
               </Popover>
             </div>
           </div>
-          <Button onClick={handleGenerate} disabled={loading} className="w-full md:w-auto">
+          <Button onClick={handleGenerate} disabled={loading} className="w-full sm:w-auto">
             {loading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <FileText className="h-4 w-4 mr-2" />}
             {loading ? "Generating..." : "Generate Report"}
           </Button>
@@ -230,7 +250,7 @@ const AttendanceReport = () => {
                   { label: "Calendar Days", value: reportData.totalCalendarDays, color: "text-foreground" },
                   { label: "Days Present", value: reportData.daysPresent, color: "text-success" },
                   { label: "Days Absent", value: reportData.daysAbsent, color: "text-destructive" },
-                  { label: "Sick Days", value: reportData.daysSick, color: "text-warning" },
+                  { label: "Half Days", value: reportData.daysHalfDay, color: "text-warning" },
                   { label: "Leave Taken", value: reportData.daysLeave, color: "text-info" },
                   { label: "Holidays", value: reportData.daysHoliday, color: "text-accent-foreground" },
                 ].map(item => (
@@ -267,10 +287,10 @@ const AttendanceReport = () => {
                   <TableBody>
                     {allEmployeesReport.map(emp => (
                       <TableRow key={emp.id}>
-                        <TableCell className="font-medium">{emp.name}</TableCell>
+                        <TableCell className="font-medium whitespace-nowrap">{emp.name}</TableCell>
                         <TableCell className="text-center text-success font-semibold">{emp.data.daysPresent}</TableCell>
                         <TableCell className="text-center text-destructive font-semibold">{emp.data.daysAbsent}</TableCell>
-                        <TableCell className="text-center text-warning font-semibold">{emp.data.daysSick}</TableCell>
+                         <TableCell className="text-center text-warning font-semibold">{emp.data.daysHalfDay}</TableCell>
                         <TableCell className="text-center text-info font-semibold">{emp.data.daysLeave}</TableCell>
                         <TableCell className="text-center font-semibold">{emp.data.daysHoliday}</TableCell>
                         <TableCell className="text-center">

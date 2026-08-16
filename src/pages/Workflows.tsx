@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -322,9 +322,11 @@ const Workflows = () => {
               </DialogTrigger>
               <DialogContent className="max-w-lg">
                 <DialogHeader>
-                  <DialogTitle>Create Workflow Template</DialogTitle>
-                </DialogHeader>
-                <div className="grid gap-4 py-2">
+<DialogTitle>Create Workflow Template</DialogTitle>
+                <DialogDescription>Define a reusable approval workflow template.</DialogDescription>
+              </DialogHeader>
+                <div className="flex-1 overflow-y-auto min-h-0">
+                  <div className="grid gap-4 py-2">
                   <div className="space-y-2">
                     <Label>Template Name</Label>
                     <Input
@@ -387,24 +389,14 @@ const Workflows = () => {
                         }
                       />
                     </div>
+                   </div>
                   </div>
-                  <div className="flex items-center justify-between rounded-xl border p-4">
-                    <div>
-                      <p className="font-medium">Template Active</p>
-                      <p className="text-sm text-muted-foreground">
-                        Active templates can be used for new requests.
-                      </p>
-                    </div>
-                    <Switch
-                      checked={templateForm.is_active}
-                      onCheckedChange={(checked) =>
-                        setTemplateForm((prev) => ({ ...prev, is_active: checked }))
-                      }
-                    />
-                  </div>
-                  <Button onClick={createTemplate} className="w-full">Save Template</Button>
                 </div>
-              </DialogContent>
+                <DialogFooter>
+                 <Button variant="outline" onClick={() => setTemplateOpen(false)} className="h-10">Cancel</Button>
+                 <Button onClick={createTemplate} className="w-full sm:w-auto h-11">Save Template</Button>
+               </DialogFooter>
+             </DialogContent>
             </Dialog>
 
             <Dialog open={requestOpen} onOpenChange={setRequestOpen}>
@@ -416,9 +408,11 @@ const Workflows = () => {
               </DialogTrigger>
               <DialogContent className="max-w-lg">
                 <DialogHeader>
-                  <DialogTitle>Submit Workflow Request</DialogTitle>
-                </DialogHeader>
-                <div className="grid gap-4 py-2">
+<DialogTitle>Submit Workflow Request</DialogTitle>
+                <DialogDescription>Fill in the request details and select approvers.</DialogDescription>
+              </DialogHeader>
+                <div className="flex-1 overflow-y-auto min-h-0">
+                  <div className="grid gap-4 py-2">
                   <div className="space-y-2">
                     <Label>Template</Label>
                     <Select
@@ -537,10 +531,14 @@ const Workflows = () => {
                       }
                       placeholder="Explain the request, why it matters, and what approval is needed."
                     />
-                  </div>
-                  <Button onClick={createRequest} className="w-full">Submit Request</Button>
-                </div>
-              </DialogContent>
+                   </div>
+                 </div>
+               </div>
+               <DialogFooter>
+                <Button variant="outline" onClick={() => setRequestOpen(false)} className="h-10">Cancel</Button>
+                <Button onClick={createRequest} className="h-10">Submit Request</Button>
+              </DialogFooter>
+            </DialogContent>
             </Dialog>
           </div>
         </div>
@@ -732,12 +730,13 @@ const Workflows = () => {
                         </div>
                       </div>
 
-                      <div className="flex min-w-[220px] flex-col gap-2">
+                      <div className="flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-end w-full sm:w-auto mt-4 sm:mt-0">
                         <Button
                           variant="outline"
                           size="sm"
                           onClick={() => updateRequestStatus(request, "in_review")}
                           disabled={request.status === "in_review"}
+                          className="w-full sm:w-auto"
                         >
                           <CircleDot className="mr-2 h-4 w-4" />
                           Mark In Review
@@ -746,6 +745,7 @@ const Workflows = () => {
                           size="sm"
                           onClick={() => updateRequestStatus(request, "approved")}
                           disabled={request.status === "approved"}
+                          className="w-full sm:w-auto"
                         >
                           Approve
                         </Button>
@@ -754,16 +754,18 @@ const Workflows = () => {
                           variant="destructive"
                           onClick={() => updateRequestStatus(request, "rejected")}
                           disabled={request.status === "rejected"}
+                          className="w-full sm:w-auto"
                         >
                           Reject
                         </Button>
                         {request.status !== "cancelled" && (
                           <>
-                            <Separator />
+                            <Separator className="sm:hidden" />
                             <Button
                               variant="ghost"
                               size="sm"
                               onClick={() => updateRequestStatus(request, "cancelled")}
+                              className="w-full sm:w-auto"
                             >
                               Cancel
                             </Button>

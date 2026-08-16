@@ -2,17 +2,23 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { PageHeader } from "@/components/employee/PageHeader";
 import { StatCard, SectionCard } from "@/components/employee/StatCard";
-import { useEmployeeSession, clearEmployeeSession } from "@/hooks/useEmployeeSession";
+import { useEmployeeSession } from "@/hooks/useEmployeeSession";
 import {
   fetchMyLeaves,
-  applyLeave,
   computeLeaveBalance,
   leaveLabel,
   LEAVE_TYPES,
   type LeaveRow,
 } from "@/lib/employeeApi";
+import { submitLeaveRequest, checkLeaveOverlap, uploadLeaveDocument } from "@/lib/leave/leaveApi";
 import {
-  CalendarOff, Plus, CheckCircle2, Clock, XCircle, Download, FileText,
+  CalendarOff,
+  Plus,
+  CheckCircle2,
+  Clock,
+  XCircle,
+  Download,
+  FileText,
   ArrowLeft,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -21,7 +27,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { PageBackground } from "@/components/PageBackground";
 
@@ -39,6 +45,7 @@ const statusIcon: Record<string, any> = {
 
 export default function EmployeeLeave() {
   const { session } = useEmployeeSession();
+  const navigate = useNavigate();
   const empId = session?.id;
 
   const [leaves, setLeaves] = useState<LeaveRow[]>([]);
@@ -80,16 +87,29 @@ export default function EmployeeLeave() {
     }
     setSubmitting(true);
     try {
-      await applyLeave({
-        employeeId: empId!,
-        companyId: session!.company_id!,
-        employeeName: session!.name,
+      const overlap = await checkLeaveOverlap(empId!, session!.company_id!, form.start_date, form.end_date);
+      if (overlap) {
+        toast.error("Leave request conflict", {
+          description: "You already have a leave request covering part or all of these dates.",
+        });
+        setSubmitting(false);
+        return;
+      }
+
+      const created = await submitLeaveRequest({
+        company_id: session!.company_id!,
+        employee_id: empId!,
+        employee_name: session!.name,
         type: form.type,
         start_date: form.start_date,
         end_date: form.end_date,
         reason: form.reason,
+        status: "pending",
       });
-      toast.success("Leave request submitted for approval");
+
+      toast.success("Leave request submitted successfully", {
+        description: "Your request has been sent to the administrator for review.",
+      });
       setForm({ type: "", start_date: "", end_date: "", reason: "" });
       setOpen(false);
       load();
@@ -134,7 +154,6 @@ export default function EmployeeLeave() {
           }
         />
 
-        {}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <StatCard label="Annual Entitled" value={21} icon={CalendarOff} color="#6366f1" />
           <StatCard label="Annual Used" value={balance.annualUsed} icon={CheckCircle2} color="#22c55e" />
@@ -145,7 +164,6 @@ export default function EmployeeLeave() {
           <StatCard label="Total Pending" value={balance.pending} icon={Clock} color="#eab308" />
         </div>
 
-        {}
         <SectionCard title="Leave History & Status" icon={FileText}>
           {loading ? (
             <p className="text-sm text-muted-foreground py-4">Loading...</p>
@@ -185,19 +203,19 @@ export default function EmployeeLeave() {
           )}
         </SectionCard>
 
-        {}
         <Dialog open={open} onOpenChange={setOpen}>
-          <DialogContent className="max-w-md">
-            <DialogHeader><DialogTitle>Apply for Leave</DialogTitle></DialogHeader>
-            <div className="space-y-4 py-2">
+          <DialogContent className="max-w-2xl">
+            <DialogHeader><DialogTitle>Apply for Leave</DialogTitle><DialogDescription>Fill in your leave request details below.</DialogDescription></DialogHeader>
+            <div className="flex-1 overflow-y-auto min-h-0">
+              <div className="space-y-4 py-2">
               <div className="space-y-1">
                 <Label>Leave Type</Label>
-                <Select value={form.type} onValueChange={(v) => setForm((f) => ({ ...f, type: v }))}>
+                <Select value={form.type} onValueChange={(v) => setForm((f) => ({ ...f, type: v }))} modal={false}>
                   <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
                   <SelectContent>{LEAVE_TYPES.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1"><Label>Start Date</Label><Input type="date" value={form.start_date} onChange={(e) => setForm((f) => ({ ...f, start_date: e.target.value }))} /></div>
                 <div className="space-y-1"><Label>End Date</Label><Input type="date" value={form.end_date} onChange={(e) => setForm((f) => ({ ...f, end_date: e.target.value }))} /></div>
               </div>
@@ -205,18 +223,21 @@ export default function EmployeeLeave() {
                 <Label>Reason (optional)</Label>
                 <Textarea value={form.reason} onChange={(e) => setForm((f) => ({ ...f, reason: e.target.value }))} placeholder="Add a note for your manager..." />
               </div>
-              <Button onClick={submit} disabled={submitting} className="w-full">
-                {submitting ? "Submitting..." : "Submit Request"}
-              </Button>
               <p className="text-[11px] text-muted-foreground text-center">You cannot approve or modify leave. An administrator will review your request.</p>
             </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setOpen(false)} className="h-10">Cancel</Button>
+              <Button onClick={submit} disabled={submitting} className="h-10">
+                {submitting ? "Submitting..." : "Submit Request"}
+              </Button>
+            </DialogFooter>
           </DialogContent>
         </Dialog>
 
-        {}
         <Dialog open={!!letter} onOpenChange={(o) => !o && setLetter(null)}>
           <DialogContent>
-            <DialogHeader><DialogTitle>Approval Letter</DialogTitle></DialogHeader>
+            <DialogHeader><DialogTitle>Approval Letter</DialogTitle><DialogDescription>Generated approval letter for the selected leave request.</DialogDescription></DialogHeader>
             {letter && (
               <div className="text-sm space-y-2">
                 <p>Dear <b>{letter.employee_name}</b>,</p>

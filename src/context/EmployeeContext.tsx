@@ -67,7 +67,12 @@ export const EmployeeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const fetchEmployees = useCallback(async () => {
     try {
       setLoading(true);
-      const cid = await getCompanyId();
+      let cid: string | null = null;
+      try {
+        cid = await getCompanyId();
+      } catch (err) {
+        console.error("Error fetching company ID:", err);
+      }
       if (!cid) { setEmployees([]); setLoading(false); return; }
       setCompanyId(cid);
 

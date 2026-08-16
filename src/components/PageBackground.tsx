@@ -52,7 +52,7 @@ interface PageBackgroundProps {
 export function PageBackground({ variant, children, className = "" }: PageBackgroundProps) {
   return (
     <div
-      className={`relative min-h-screen w-full ${className}`}
+      className={`relative min-h-[100dvh] w-full ${className}`}
       style={{
         backgroundImage: backgrounds[variant],
         backgroundSize: "cover",

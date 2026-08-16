@@ -35,80 +35,82 @@ interface Props {
 
 const DocumentTable = ({ docs, onEdit, onDelete }: Props) => {
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Document</TableHead>
-          <TableHead>Type</TableHead>
-          <TableHead>Registered</TableHead>
-          <TableHead>Expiry</TableHead>
-          <TableHead>Status</TableHead>
-          <TableHead>File</TableHead>
-          <TableHead className="text-right">Actions</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {docs.length === 0 && (
+    <div className="overflow-x-auto">
+      <Table>
+        <TableHeader>
           <TableRow>
-            <TableCell colSpan={7} className="text-center py-12 text-muted-foreground">
-              No documents found. Add your first document to start tracking.
-            </TableCell>
+            <TableHead className="whitespace-nowrap">Document</TableHead>
+            <TableHead className="whitespace-nowrap">Type</TableHead>
+            <TableHead className="whitespace-nowrap">Registered</TableHead>
+            <TableHead className="whitespace-nowrap">Expiry</TableHead>
+            <TableHead className="whitespace-nowrap">Status</TableHead>
+            <TableHead className="whitespace-nowrap">File</TableHead>
+            <TableHead className="text-right whitespace-nowrap">Actions</TableHead>
           </TableRow>
-        )}
-        {docs.map(doc => {
-          const status = getExpiryStatus(doc.expiry_date);
-          return (
-            <TableRow key={doc.id} className={status.urgent ? "bg-destructive/5" : ""}>
-              <TableCell>
-                <div>
-                  <span className="font-medium">{doc.name}</span>
-                  {doc.notes && <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{doc.notes}</p>}
-                </div>
-              </TableCell>
-              <TableCell><Badge variant="secondary">{doc.type}</Badge></TableCell>
-              <TableCell className="text-muted-foreground">{doc.registered_date}</TableCell>
-              <TableCell>{doc.expiry_date}</TableCell>
-              <TableCell>
-                <Badge variant="outline" className={status.style}>
-                  <status.icon className="h-3 w-3 mr-1" />{status.label}
-                </Badge>
-              </TableCell>
-              <TableCell>
-                {doc.file_url ? (
-                  <a href={doc.file_url} target="_blank" rel="noopener noreferrer">
-                    <Button size="sm" variant="ghost"><Download className="h-4 w-4" /></Button>
-                  </a>
-                ) : <span className="text-muted-foreground text-xs">—</span>}
-              </TableCell>
-              <TableCell className="text-right">
-                <div className="flex justify-end gap-1">
-                  <Button size="sm" variant="ghost" onClick={() => onEdit(doc)}>
-                    <Edit className="h-4 w-4" />
-                  </Button>
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <Button size="sm" variant="ghost" className="text-destructive">
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>Delete "{doc.name}"?</AlertDialogTitle>
-                        <AlertDialogDescription>This action cannot be undone.</AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction onClick={() => onDelete(doc.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Delete</AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-                </div>
+        </TableHeader>
+        <TableBody>
+          {docs.length === 0 && (
+            <TableRow>
+              <TableCell colSpan={7} className="text-center py-12 text-muted-foreground">
+                No documents found. Add your first document to start tracking.
               </TableCell>
             </TableRow>
-          );
-        })}
-      </TableBody>
-    </Table>
+          )}
+          {docs.map(doc => {
+            const status = getExpiryStatus(doc.expiry_date);
+            return (
+              <TableRow key={doc.id} className={status.urgent ? "bg-destructive/5" : ""}>
+                <TableCell>
+                  <div>
+                    <span className="font-medium whitespace-nowrap">{doc.name}</span>
+                    {doc.notes && <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{doc.notes}</p>}
+                  </div>
+                </TableCell>
+                <TableCell><Badge variant="secondary">{doc.type}</Badge></TableCell>
+                <TableCell className="text-muted-foreground whitespace-nowrap">{doc.registered_date}</TableCell>
+                <TableCell className="whitespace-nowrap">{doc.expiry_date}</TableCell>
+                <TableCell>
+                  <Badge variant="outline" className={status.style}>
+                    <status.icon className="h-3 w-3 mr-1" />{status.label}
+                  </Badge>
+                </TableCell>
+                <TableCell>
+                  {doc.file_url ? (
+                    <a href={doc.file_url} target="_blank" rel="noopener noreferrer">
+                      <Button size="sm" variant="ghost"><Download className="h-4 w-4" /></Button>
+                    </a>
+                  ) : <span className="text-muted-foreground text-xs">—</span>}
+                </TableCell>
+                <TableCell className="text-right">
+                  <div className="flex justify-end gap-1">
+                    <Button size="sm" variant="ghost" onClick={() => onEdit(doc)}>
+                      <Edit className="h-4 w-4" />
+                    </Button>
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button size="sm" variant="ghost" className="text-destructive">
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Delete "{doc.name}"?</AlertDialogTitle>
+                          <AlertDialogDescription>This action cannot be undone.</AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                          <AlertDialogAction onClick={() => onDelete(doc.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Delete</AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  </div>
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
+    </div>
   );
 };
 

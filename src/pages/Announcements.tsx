@@ -7,13 +7,14 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useEmployees } from "@/context/EmployeeContext";
 import { Plus, Megaphone, Trash2, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { PageBackground } from "@/components/PageBackground";
+import { createNotificationForAllEmployees } from "@/lib/notifications/notificationService";
 
 interface Announcement {
   id: string;
@@ -75,7 +76,22 @@ const Announcements = () => {
     } as any);
     setSubmitting(false);
     if (error) { toast.error(error.message); return; }
-    toast.success("Announcement posted");
+
+    if (companyId) {
+      try {
+        await createNotificationForAllEmployees({
+          company_id: companyId,
+          type: "system_announcement",
+          title: form.title,
+          message: form.content,
+          channel: "in_app",
+        });
+      } catch (e) {
+        console.error("Failed to send notifications to employees:", e);
+      }
+    }
+
+    toast.success("Announcement posted and notifications sent to all employees");
     setForm({ title: '', content: '', priority: 'normal' });
     setOpen(false);
     fetchAnnouncements();
@@ -109,30 +125,35 @@ const Announcements = () => {
             </DialogTrigger>
             <DialogContent className="max-w-md">
               <DialogHeader><DialogTitle>Post Announcement</DialogTitle></DialogHeader>
-              <div className="grid gap-4 py-4">
-                <div className="space-y-1">
-                  <Label>Title</Label>
-                  <Input value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} placeholder="Announcement title" />
-                </div>
-                <div className="space-y-1">
-                  <Label>Content</Label>
-                  <Textarea value={form.content} onChange={e => setForm(p => ({ ...p, content: e.target.value }))} placeholder="Details..." rows={4} />
-                </div>
-                <div className="space-y-1">
-                  <Label>Priority</Label>
-                  <Select value={form.priority} onValueChange={v => setForm(p => ({ ...p, priority: v }))}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="normal">Normal</SelectItem>
-                      <SelectItem value="important">Important</SelectItem>
-                      <SelectItem value="urgent">Urgent</SelectItem>
-                    </SelectContent>
-                  </Select>
+              <div className="flex-1 overflow-y-auto min-h-0">
+                <div className="grid gap-4 py-2">
+                  <div className="space-y-1">
+                    <Label>Title</Label>
+                    <Input value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} placeholder="Announcement title" />
+                  </div>
+                  <div className="space-y-1">
+                    <Label>Content</Label>
+                    <Textarea value={form.content} onChange={e => setForm(p => ({ ...p, content: e.target.value }))} placeholder="Details..." rows={4} />
+                  </div>
+                  <div className="space-y-1">
+                    <Label>Priority</Label>
+                    <Select value={form.priority} onValueChange={v => setForm(p => ({ ...p, priority: v }))}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="normal">Normal</SelectItem>
+                        <SelectItem value="important">Important</SelectItem>
+                        <SelectItem value="urgent">Urgent</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
               </div>
-              <Button onClick={addAnnouncement} className="w-full" disabled={submitting}>
-                {submitting ? "Posting..." : "Post Announcement"}
-              </Button>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setOpen(false)} className="h-10">Cancel</Button>
+                <Button onClick={addAnnouncement} className="w-full sm:w-auto" disabled={submitting}>
+                  {submitting ? "Posting..." : "Post Announcement"}
+                </Button>
+              </DialogFooter>
             </DialogContent>
             </Dialog>
           </div>

@@ -1,5 +1,6 @@
 import { Outlet, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
+import type { CSSProperties } from "react";
 import { Button } from "@/components/ui/button";
 import { Menu, X, Building2, Bell } from "lucide-react";
 import { EmployeeSidebar } from "@/components/employee/EmployeeSidebar";
@@ -16,7 +17,7 @@ export const EmployeeLayout = () => {
   }, [navigate]);
 
   return (
-    <div className="min-h-screen flex bg-gradient-to-br from-slate-50/50 to-white dark:from-slate-900/50 dark:to-slate-950">
+    <div className="min-h-[100dvh] flex bg-gradient-to-br from-slate-50/50 to-white dark:from-slate-900/50 dark:to-slate-950" style={{ "--sidebar-width-mobile": "18rem" } as React.CSSProperties}>
       {}
       <div className="hidden md:flex">
         <EmployeeSidebar />
@@ -26,11 +27,11 @@ export const EmployeeLayout = () => {
       {mobileOpen && (
         <div className="fixed inset-0 z-50 md:hidden">
           <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
-          <div className="absolute left-0 top-0 h-full">
+          <div className="absolute left-0 top-0 h-full w-[--sidebar-width-mobile]">
             <EmployeeSidebar />
           </div>
           <button
-            className="absolute right-3 top-3 text-white h-10 w-10 rounded-full bg-black/20 flex items-center justify-center hover:bg-black/40 transition-colors"
+            className="absolute right-3 top-3 text-white h-10 w-10 rounded-full bg-black/20 flex items-center justify-center hover:bg-black/40 transition-colors z-10"
             onClick={() => setMobileOpen(false)}
             aria-label="Close menu"
           >
@@ -59,7 +60,7 @@ export const EmployeeLayout = () => {
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6 max-w-7xl 2xl:max-w-[1440px] w-full mx-auto">
           <Outlet />
         </main>
       </div>

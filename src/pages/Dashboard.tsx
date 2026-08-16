@@ -1,5 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, CalendarCheck, CalendarOff, DollarSign, TrendingUp, Clock, Activity } from "lucide-react";
+import { Users, CalendarCheck, CalendarOff, DollarSign, TrendingUp, Clock, Activity, Building2 } from "lucide-react";
 import { useEmployees } from "@/context/EmployeeContext";
 import { useSystemSettings } from "@/context/SystemSettingsContext";
 import { PageBackground } from "@/components/PageBackground";
@@ -7,17 +7,32 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
 
 const Dashboard = () => {
   const { employees } = useEmployees();
   const { formatCurrency } = useSystemSettings();
   const navigate = useNavigate();
+  const [pendingCompanies, setPendingCompanies] = useState(0);
+
+  useEffect(() => {
+    const loadPending = async () => {
+      const { count } = await supabase
+        .from("companies")
+        .select("*", { count: "exact", head: true })
+        .eq("status", "pending_approval");
+      setPendingCompanies(count || 0);
+    };
+    loadPending();
+  }, []);
 
   const stats = [
     { title: "Total Employees", value: employees.length, icon: Users, color: "text-primary", bg: "bg-primary/10" },
     { title: "Present Today", value: Math.floor(employees.length * 0.8), icon: CalendarCheck, color: "text-success", bg: "bg-success/10" },
     { title: "Pending Leaves", value: 3, icon: CalendarOff, color: "text-warning", bg: "bg-warning/10" },
     { title: "Monthly Payroll", value: formatCurrency(employees.reduce((s, e) => s + e.salary, 0), { decimals: 0 }), icon: DollarSign, color: "text-info", bg: "bg-info/10" },
+    ...(pendingCompanies > 0 ? [{ title: "Pending Company Approvals", value: pendingCompanies, icon: Building2, color: "text-warning", bg: "bg-warning/10", link: "/company-approvals" }] : []),
   ];
 
   return (
@@ -35,46 +50,51 @@ const Dashboard = () => {
                 Here's a snapshot of your workforce, attendance, and payroll performance today.
               </p>
             </div>
-            <div className="flex gap-3">
-              <Button variant="secondary" size="sm" onClick={() => navigate("/")} className="bg-white/20 hover:bg-white/30 text-white border-white/30 backdrop-blur-sm">
-                <ArrowLeft className="h-4 w-4 mr-2" /> Back
+          <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+            <Button variant="secondary" size="sm" onClick={() => navigate("/")} className="bg-white/20 hover:bg-white/30 text-white border-white/30 backdrop-blur-sm w-full sm:w-auto">
+              <ArrowLeft className="h-4 w-4 mr-2" /> Back
+            </Button>
+            <Link to="/employees" className="w-full sm:w-auto">
+              <Button variant="secondary" size="lg" className="bg-white/20 hover:bg-white/30 text-white border-white/30 backdrop-blur-sm w-full sm:w-auto">
+                <Users className="h-4 w-4 mr-2" /> Manage Team
               </Button>
-              <Link to="/employees">
-                <Button variant="secondary" size="lg" className="bg-white/20 hover:bg-white/30 text-white border-white/30 backdrop-blur-sm">
-                  <Users className="h-4 w-4 mr-2" /> Manage Team
-                </Button>
-              </Link>
-              <Link to="/attendance">
-                <Button variant="secondary" size="lg" className="bg-white/20 hover:bg-white/30 text-white border-white/30 backdrop-blur-sm">
-                  <Activity className="h-4 w-4 mr-2" /> Attendance
-                </Button>
-              </Link>
-            </div>
+            </Link>
+            <Link to="/attendance" className="w-full sm:w-auto">
+              <Button variant="secondary" size="lg" className="bg-white/20 hover:bg-white/30 text-white border-white/30 backdrop-blur-sm w-full sm:w-auto">
+                <Activity className="h-4 w-4 mr-2" /> Attendance
+              </Button>
+            </Link>
+          </div>
           </div>
         </div>
 
         {}
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-          {stats.map((stat, idx) => (
-            <Card key={stat.title} className="animate-enter-up" style={{ animationDelay: `${idx * 100}ms` }}>
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-muted-foreground mb-1">{stat.title}</p>
-                    <p className="text-3xl font-bold tracking-tight">{stat.value}</p>
-                  </div>
-                  <div className={`h-12 w-12 rounded-2xl ${stat.bg} flex items-center justify-center`}>
-                    <stat.icon className={`h-6 w-6 ${stat.color}`} />
-                  </div>
-                </div>
-                <div className="mt-4 flex items-center gap-1 text-xs text-muted-foreground">
-                  <TrendingUp className="h-3 w-3 text-success" />
-                  <span className="text-success font-medium">+12%</span>
-                  <span>from last month</span>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+          {stats.map((stat, idx) => {
+            const CardComponent = stat.link ? Link : "div";
+            return (
+              <CardComponent key={stat.title} to={stat.link || "#"} className={stat.link ? "" : ""}>
+                <Card className="animate-enter-up" style={{ animationDelay: `${idx * 100}ms` }}>
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-medium text-muted-foreground mb-1">{stat.title}</p>
+                        <p className="text-3xl font-bold tracking-tight">{stat.value}</p>
+                      </div>
+                      <div className={`h-12 w-12 rounded-2xl ${stat.bg} flex items-center justify-center`}>
+                        <stat.icon className={`h-6 w-6 ${stat.color}`} />
+                      </div>
+                    </div>
+                    <div className="mt-4 flex items-center gap-1 text-xs text-muted-foreground">
+                      <TrendingUp className="h-3 w-3 text-success" />
+                      <span className="text-success font-medium">+12%</span>
+                      <span>from last month</span>
+                    </div>
+                  </CardContent>
+                </Card>
+              </CardComponent>
+            );
+          })}
         </div>
 
         <div className="grid gap-6 md:grid-cols-2">

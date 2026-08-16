@@ -451,6 +451,12 @@ export type Database = {
           status: string
           type: string
           user_id: string | null
+          working_days: number | null
+          calendar_days: number | null
+          department: string | null
+          reviewed_by: string | null
+          reviewed_at: string | null
+          comment: string | null
         }
         Insert: {
           company_id: string
@@ -464,6 +470,12 @@ export type Database = {
           status?: string
           type: string
           user_id?: string | null
+          working_days?: number | null
+          calendar_days?: number | null
+          department?: string | null
+          reviewed_by?: string | null
+          reviewed_at?: string | null
+          comment?: string | null
         }
         Update: {
           company_id?: string
@@ -477,6 +489,12 @@ export type Database = {
           status?: string
           type?: string
           user_id?: string | null
+          working_days?: number | null
+          calendar_days?: number | null
+          department?: string | null
+          reviewed_by?: string | null
+          reviewed_at?: string | null
+          comment?: string | null
         }
         Relationships: [
           {
@@ -904,6 +922,724 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "fk_workflow_templates_company"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      leave_types: {
+        Row: {
+          approval_levels: number
+          carry_forward_enabled: boolean
+          carry_forward_expiry_months: number
+          carry_forward_max_days: number
+          code: string
+          color: string
+          company_id: string
+          created_at: string
+          description: string | null
+          display_order: number
+          icon: string
+          status: string
+          is_paid: boolean
+          is_statutory: boolean
+          max_consecutive_days: number | null
+          metadata: Json | null
+          min_notice_days: number
+          name: string
+          requires_approval: boolean
+          requires_document: boolean
+          updated_at: string
+        }
+        Insert: {
+          approval_levels?: number
+          carry_forward_enabled?: boolean
+          carry_forward_expiry_months?: number
+          carry_forward_max_days?: number
+          code: string
+          color?: string
+          company_id?: string
+          created_at?: string
+          description?: string | null
+          display_order?: number
+          icon?: string
+          status?: string
+          is_paid?: boolean
+          is_statutory?: boolean
+          max_consecutive_days?: number | null
+          metadata?: Json | null
+          min_notice_days?: number
+          name: string
+          requires_approval?: boolean
+          requires_document?: boolean
+          updated_at?: string
+        }
+        Update: {
+          approval_levels?: number
+          carry_forward_enabled?: boolean
+          carry_forward_expiry_months?: number
+          carry_forward_max_days?: number
+          code?: string
+          color?: string
+          company_id?: string
+          created_at?: string
+          description?: string | null
+          display_order?: number
+          icon?: string
+          status?: string
+          is_paid?: boolean
+          is_statutory?: boolean
+          max_consecutive_days?: number | null
+          metadata?: Json | null
+          min_notice_days?: number
+          name?: string
+          requires_approval?: boolean
+          requires_document?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_leave_types_company"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      leave_policies: {
+        Row: {
+          accrual_amount: number
+          accrual_cap: number | null
+          accrual_frequency: string
+          accrual_method: string
+          carry_forward_enabled: boolean
+          carry_forward_expiry_months: number
+          carry_forward_max_days: number
+          certificate_after_days: number
+          company_id: string
+          country: string
+          created_at: string
+          effective_from: string
+          effective_to: string | null
+          employee_category: string
+          entitlement_days: number
+          entitlement_unit: string
+          expiry_after_months: number | null
+          id: string
+          is_active: boolean
+          leave_type_id: string
+          max_consecutive_days: number | null
+          metadata: Json | null
+          min_notice_days: number
+          min_service_months: number
+          paid_percentage: number
+          probation_period_months: number
+          region: string | null
+          requires_medical_certificate: boolean
+          updated_at: string
+        }
+        Insert: {
+          accrual_amount?: number
+          accrual_cap?: number | null
+          accrual_frequency?: string
+          accrual_method?: string
+          carry_forward_enabled?: boolean
+          carry_forward_expiry_months?: number
+          carry_forward_max_days?: number
+          certificate_after_days?: number
+          company_id: string
+          country?: string
+          created_at?: string
+          effective_from?: string
+          effective_to?: string | null
+          employee_category?: string
+          entitlement_days?: number
+          entitlement_unit?: string
+          expiry_after_months?: number | null
+          id?: string
+          is_active?: boolean
+          leave_type_id: string
+          max_consecutive_days?: number | null
+          metadata?: Json | null
+          min_notice_days?: number
+          min_service_months?: number
+          paid_percentage?: number
+          probation_period_months?: number
+          region?: string | null
+          requires_medical_certificate?: boolean
+          updated_at?: string
+        }
+        Update: {
+          accrual_amount?: number
+          accrual_cap?: number | null
+          accrual_frequency?: string
+          accrual_method?: string
+          carry_forward_enabled?: boolean
+          carry_forward_expiry_months?: number
+          carry_forward_max_days?: number
+          certificate_after_days?: number
+          company_id?: string
+          country?: string
+          created_at?: string
+          effective_from?: string
+          effective_to?: string | null
+          employee_category?: string
+          entitlement_days?: number
+          entitlement_unit?: string
+          expiry_after_months?: number | null
+          id?: string
+          is_active?: boolean
+          leave_type_id?: string
+          max_consecutive_days?: number | null
+          metadata?: Json | null
+          min_notice_days?: number
+          min_service_months?: number
+          paid_percentage?: number
+          probation_period_months?: number
+          region?: string | null
+          requires_medical_certificate?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_leave_policies_company"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_leave_policies_leave_type"
+            columns: ["leave_type_id"]
+            isOneToOne: false
+            referencedRelation: "leave_types"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      employee_leave_balances: {
+        Row: {
+          accrued_days: number | null
+          adjusted_days: number
+          carried_forward_days: number
+          company_id: string
+          created_at: string
+          current_balance: number
+          employee_id: string
+          entitlement_days: number
+          expiry_date: string | null
+          is_active: boolean
+          leave_type_id: string
+          metadata: Json | null
+          next_accrual_date: string | null
+          policy_id: string | null
+          reset_date: string | null
+          updated_at: string
+          used_days: number
+        }
+        Insert: {
+          accrued_days?: number | null
+          adjusted_days?: number
+          carried_forward_days?: number
+          company_id: string
+          created_at?: string
+          current_balance?: number
+          employee_id: string
+          entitlement_days?: number
+          expiry_date?: string | null
+          is_active?: boolean
+          leave_type_id: string
+          metadata?: Json | null
+          next_accrual_date?: string | null
+          policy_id?: string | null
+          reset_date?: string | null
+          updated_at?: string
+          used_days?: number
+        }
+        Update: {
+          accrued_days?: number | null
+          adjusted_days?: number
+          carried_forward_days?: number
+          company_id?: string
+          created_at?: string
+          current_balance?: number
+          employee_id?: string
+          entitlement_days?: number
+          expiry_date?: string | null
+          is_active?: boolean
+          leave_type_id?: string
+          metadata?: Json | null
+          next_accrual_date?: string | null
+          policy_id?: string | null
+          reset_date?: string | null
+          updated_at?: string
+          used_days?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_employee_leave_balances_company"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_employee_leave_balances_employee"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_employee_leave_balances_leave_type"
+            columns: ["leave_type_id"]
+            isOneToOne: false
+            referencedRelation: "leave_types"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_employee_leave_balances_policy"
+            columns: ["policy_id"]
+            isOneToOne: false
+            referencedRelation: "leave_policies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      public_holidays: {
+        Row: {
+          company_id: string
+          country: string
+          created_at: string
+          holiday_date: string
+          description: string | null
+          holiday_name: string
+          holiday_type: string
+          id: string
+          is_active: boolean
+          is_recurring: boolean
+          is_working_day: boolean
+          region: string | null
+          updated_at: string
+          year: number
+        }
+        Insert: {
+          company_id: string
+          country?: string
+          created_at?: string
+          holiday_date: string
+          description?: string | null
+          holiday_name: string
+          holiday_type?: string
+          id?: string
+          is_active?: boolean
+          is_recurring?: boolean
+          is_working_day?: boolean
+          region?: string | null
+          updated_at?: string
+          year?: number
+        }
+        Update: {
+          company_id?: string
+          country?: string
+          created_at?: string
+          holiday_date?: string
+          description?: string | null
+          holiday_name?: string
+          holiday_type?: string
+          id?: string
+          is_active?: boolean
+          is_recurring?: boolean
+          is_working_day?: boolean
+          region?: string | null
+          updated_at?: string
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_public_holidays_company"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      leave_approvals: {
+        Row: {
+          action: string
+          approved_at: string | null
+          approver_id: string | null
+          approver_name: string
+          approver_role: string
+          company_id: string
+          comments: string | null
+          created_at: string
+          id: string
+          leave_request_id: string
+          level: number
+          updated_at: string
+        }
+        Insert: {
+          action?: string
+          approved_at?: string | null
+          approver_id?: string | null
+          approver_name?: string
+          approver_role?: string
+          company_id: string
+          comments?: string | null
+          created_at?: string
+          id?: string
+          leave_request_id: string
+          level?: number
+          updated_at?: string
+        }
+        Update: {
+          action?: string
+          approved_at?: string | null
+          approver_id?: string | null
+          approver_name?: string
+          approver_role?: string
+          company_id?: string
+          comments?: string | null
+          created_at?: string
+          id?: string
+          leave_request_id?: string
+          level?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_leave_approvals_company"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_leave_approvals_request"
+            columns: ["leave_request_id"]
+            isOneToOne: false
+            referencedRelation: "leave_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      leave_documents: {
+        Row: {
+          company_id: string
+          created_at: string
+          document_type: string
+          file_name: string
+          file_size: number | null
+          file_url: string
+          id: string
+          is_verified: boolean
+          leave_request_id: string
+          mime_type: string | null
+          notes: string | null
+          updated_at: string
+          verified_at: string | null
+          verified_by: string | null
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          document_type: string
+          file_name: string
+          file_size?: number | null
+          file_url: string
+          id?: string
+          is_verified?: boolean
+          leave_request_id: string
+          mime_type?: string | null
+          notes?: string | null
+          updated_at?: string
+          verified_by?: string | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          document_type?: string
+          file_name?: string
+          file_size?: number | null
+          file_url?: string
+          id?: string
+          is_verified?: boolean
+          leave_request_id?: string
+          mime_type?: string | null
+          notes?: string | null
+          updated_at?: string
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_leave_documents_company"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_leave_documents_request"
+            columns: ["leave_request_id"]
+            isOneToOne: false
+            referencedRelation: "leave_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      leave_settings: {
+        Row: {
+          allow_employee_cancel: boolean
+          auto_approve_threshold_days: number
+          balance_check_required: boolean
+          cancel_before_start_days: number
+          carry_forward_enabled: boolean
+          carry_forward_max_months: number
+          company_id: string
+          country: string
+          created_at: string
+          email_from_address: string | null
+          email_from_name: string | null
+          is_active: boolean
+          leave_year_start_day: number
+          leave_year_start_month: number
+          metadata: Json | null
+          negative_balance_allowed: boolean
+          probation_period_months: number
+          require_hr_approval: boolean
+          require_manager_approval: boolean
+          send_email_notifications: boolean
+          timezone: string
+          updated_at: string
+          weekend_days: number[]
+          working_days_per_week: number
+        }
+        Insert: {
+          allow_employee_cancel?: boolean
+          auto_approve_threshold_days?: number
+          balance_check_required?: boolean
+          cancel_before_start_days?: number
+          carry_forward_enabled?: boolean
+          carry_forward_max_months?: number
+          company_id: string
+          country?: string
+          created_at?: string
+          email_from_address?: string | null
+          email_from_name?: string | null
+          is_active?: boolean
+          leave_year_start_day?: number
+          leave_year_start_month?: number
+          metadata?: Json | null
+          negative_balance_allowed?: boolean
+          probation_period_months?: number
+          require_hr_approval?: boolean
+          require_manager_approval?: boolean
+          send_email_notifications?: boolean
+          timezone?: string
+          updated_at?: string
+          working_days_per_week?: number
+          weekend_days?: number[]
+        }
+        Update: {
+          allow_employee_cancel?: boolean
+          auto_approve_threshold_days?: number
+          balance_check_required?: boolean
+          cancel_before_start_days?: number
+          carry_forward_enabled?: boolean
+          carry_forward_max_months?: number
+          company_id?: string
+          country?: string
+          created_at?: string
+          email_from_address?: string | null
+          email_from_name?: string | null
+          is_active?: boolean
+          leave_year_start_day?: number
+          leave_year_start_month?: number
+          metadata?: Json | null
+          negative_balance_allowed?: boolean
+          probation_period_months?: number
+          require_hr_approval?: boolean
+          require_manager_approval?: boolean
+          send_email_notifications?: boolean
+          timezone?: string
+          updated_at?: string
+          working_days_per_week?: number
+          weekend_days?: number[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_leave_settings_company"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      leave_audit_logs: {
+        Row: {
+          action: string
+          company_id: string
+          created_at: string
+          employee_id: string | null
+          id: string
+          ip_address: string | null
+          leave_request_id: string | null
+          new_value: Json | null
+          old_value: Json | null
+          user_agent: string | null
+          user_id: string | null
+        }
+        Insert: {
+          action: string
+          company_id: string
+          created_at?: string
+          employee_id?: string | null
+          id?: string
+          ip_address?: string | null
+          leave_request_id?: string | null
+          new_value?: Json | null
+          old_value?: Json | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          company_id?: string
+          created_at?: string
+          employee_id?: string | null
+          id?: string
+          ip_address?: string | null
+          leave_request_id?: string | null
+          new_value?: Json | null
+          old_value?: Json | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_leave_audit_logs_company"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notifications: {
+        Row: {
+          channel: string
+          company_id: string
+          created_at: string
+          data: Json | null
+          id: string
+          is_read: boolean
+          message: string
+          read_at: string | null
+          sent_at: string
+          title: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          channel?: string
+          company_id: string
+          created_at?: string
+          data?: Json | null
+          id?: string
+          is_read?: boolean
+          message: string
+          read_at?: string | null
+          sent_at?: string
+          title: string
+          type: string
+          user_id: string
+        }
+        Update: {
+          channel?: string
+          company_id?: string
+          created_at?: string
+          data?: Json | null
+          id?: string
+          is_read?: boolean
+          message?: string
+          read_at?: string | null
+          sent_at?: string
+          title?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_notifications_company"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notification_preferences: {
+        Row: {
+          balance_expiring: boolean
+          company_id: string
+          created_at: string
+          email_enabled: boolean
+          id: string
+          in_app_enabled: boolean
+          leave_approved: boolean
+          leave_cancelled: boolean
+          leave_rejected: boolean
+          leave_submitted: boolean
+          policy_updated: boolean
+          sms_enabled: boolean
+          updated_at: string
+          user_id: string
+          whatsapp_enabled: boolean
+        }
+        Insert: {
+          balance_expiring?: boolean
+          company_id: string
+          created_at?: string
+          email_enabled?: boolean
+          id?: string
+          in_app_enabled?: boolean
+          leave_approved?: boolean
+          leave_cancelled?: boolean
+          leave_rejected?: boolean
+          leave_submitted?: boolean
+          policy_updated?: boolean
+          sms_enabled?: boolean
+          updated_at?: string
+          user_id: string
+          whatsapp_enabled?: boolean
+        }
+        Update: {
+          balance_expiring?: boolean
+          company_id?: string
+          created_at?: string
+          email_enabled?: boolean
+          id?: string
+          in_app_enabled?: boolean
+          leave_approved?: boolean
+          leave_cancelled?: boolean
+          leave_rejected?: boolean
+          leave_submitted?: boolean
+          policy_updated?: boolean
+          sms_enabled?: boolean
+          updated_at?: string
+          user_id?: string
+          whatsapp_enabled?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_notification_preferences_company"
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"

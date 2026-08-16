@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { Building2, UserPlus, Loader2 } from "lucide-react";
+import { Building2, UserPlus, Loader2, ShieldCheck } from "lucide-react";
 import { PageBackground } from "@/components/PageBackground";
 
 const BUSINESS_TYPES = ["LLC", "Corporation", "Sole Proprietorship", "Partnership", "Non-Profit", "Government", "Other"];
@@ -78,36 +78,49 @@ export default function RegisterCompany() {
         return;
       }
 
-      const { data: authData, error: authError } = await supabase.auth.signUp({
-        email: adminEmail,
-        password,
-        options: {
-          data: { name: adminName },
-          emailRedirectTo: window.location.origin,
-        },
-      });
-
-      if (authError) throw new Error(`Failed to create account: ${authError.message}`);
-      if (!authData.user) throw new Error("User creation failed");
-
-      const { data: companyId, error: companyError } = await supabase.rpc("register_company", {
-        p_company_name: companyName,
-        p_registration_number: registrationNumber,
-        p_admin_email: adminEmail,
-        p_admin_name: adminName,
-        p_admin_password: password,
-        p_admin_phone: adminPhone,
-        p_admin_job_title: adminJobTitle,
-        p_country: country,
-        p_city: city,
-        p_currency: currency,
-        p_timezone: timezone,
-        p_subscription_plan: subscriptionPlan,
-      });
+      const { data: companyId, error: companyError } = await supabase
+        .from("companies")
+        .insert({
+          company_name: companyName,
+          trading_name: tradingName || null,
+          registration_number: registrationNumber,
+          tax_number: taxNumber || null,
+          business_type: businessType || null,
+          industry: industry || null,
+          country,
+          city,
+          physical_address: physicalAddress || null,
+          postal_address: postalAddress || null,
+          phone: phone || null,
+          email: email || null,
+          website: website || null,
+          logo_url: logoUrl || null,
+          currency,
+          timezone,
+          subscription_plan: subscriptionPlan,
+          max_employees: 50,
+          status: "pending_approval",
+        })
+        .select("id")
+        .single();
 
       if (companyError) throw new Error(`Failed to register company: ${companyError.message}`);
+      if (!companyId?.id) throw new Error("Company creation failed");
 
-      toast.success("Company registered successfully! Please check your email to verify your account.");
+      const { error: pendingError } = await supabase
+        .from("pending_company_admins")
+        .insert({
+          company_id: companyId.id,
+          email: adminEmail,
+          password_hash: password,
+          display_name: adminName,
+          phone: adminPhone || null,
+          job_title: adminJobTitle,
+        });
+
+      if (pendingError) throw new Error(`Failed to register company: ${pendingError.message}`);
+
+      toast.success("Company registration submitted! Your application is pending approval. You will be able to log in once the global owner approves your company.");
       navigate("/auth");
     } catch (error: any) {
       console.error("Registration error:", error);

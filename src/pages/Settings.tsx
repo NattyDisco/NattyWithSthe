@@ -30,17 +30,19 @@ const SettingsPage = () => {
         </div>
 
         <Tabs defaultValue="profile" className="space-y-6">
-          <TabsList className="grid grid-cols-3 md:grid-cols-9 h-auto p-1 bg-muted/50">
-            <TabsTrigger value="profile" className="gap-2 rounded-xl"><User className="h-4 w-4" /><span className="hidden sm:inline">Profile</span></TabsTrigger>
-            <TabsTrigger value="general" className="gap-2 rounded-xl"><SettingsIcon className="h-4 w-4" /><span className="hidden sm:inline">General</span></TabsTrigger>
-            <TabsTrigger value="branches" className="gap-2 rounded-xl"><Building2 className="h-4 w-4" /><span className="hidden sm:inline">Branches</span></TabsTrigger>
-            <TabsTrigger value="notifications" className="gap-2 rounded-xl"><Bell className="h-4 w-4" /><span className="hidden sm:inline">Alerts</span></TabsTrigger>
-            <TabsTrigger value="pos" className="gap-2 rounded-xl"><Receipt className="h-4 w-4" /><span className="hidden sm:inline">POS</span></TabsTrigger>
-            <TabsTrigger value="appearance" className="gap-2 rounded-xl"><Palette className="h-4 w-4" /><span className="hidden sm:inline">Theme</span></TabsTrigger>
-            <TabsTrigger value="security" className="gap-2 rounded-xl"><Shield className="h-4 w-4" /><span className="hidden sm:inline">Security</span></TabsTrigger>
-            <TabsTrigger value="data" className="gap-2 rounded-xl"><Database className="h-4 w-4" /><span className="hidden sm:inline">Data</span></TabsTrigger>
-            <TabsTrigger value="audit" className="gap-2 rounded-xl"><ScrollText className="h-4 w-4" /><span className="hidden sm:inline">Audit</span></TabsTrigger>
-          </TabsList>
+          <div className="w-full overflow-x-auto">
+            <TabsList className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-9 h-auto p-1 bg-muted/50 min-w-[640px]">
+              <TabsTrigger value="profile" className="gap-1 sm:gap-2 rounded-xl"><User className="h-3.5 w-3.5 sm:h-4 sm:w-4" /><span className="hidden sm:inline text-xs sm:text-sm">Profile</span></TabsTrigger>
+              <TabsTrigger value="general" className="gap-1 sm:gap-2 rounded-xl"><SettingsIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4" /><span className="hidden sm:inline text-xs sm:text-sm">General</span></TabsTrigger>
+              <TabsTrigger value="branches" className="gap-1 sm:gap-2 rounded-xl"><Building2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" /><span className="hidden sm:inline text-xs sm:text-sm">Branches</span></TabsTrigger>
+              <TabsTrigger value="notifications" className="gap-1 sm:gap-2 rounded-xl"><Bell className="h-3.5 w-3.5 sm:h-4 sm:w-4" /><span className="hidden sm:inline text-xs sm:text-sm">Alerts</span></TabsTrigger>
+              <TabsTrigger value="pos" className="gap-1 sm:gap-2 rounded-xl"><Receipt className="h-3.5 w-3.5 sm:h-4 sm:w-4" /><span className="hidden sm:inline text-xs sm:text-sm">POS</span></TabsTrigger>
+              <TabsTrigger value="appearance" className="gap-1 sm:gap-2 rounded-xl"><Palette className="h-3.5 w-3.5 sm:h-4 sm:w-4" /><span className="hidden sm:inline text-xs sm:text-sm">Theme</span></TabsTrigger>
+              <TabsTrigger value="security" className="gap-1 sm:gap-2 rounded-xl"><Shield className="h-3.5 w-3.5 sm:h-4 sm:w-4" /><span className="hidden sm:inline text-xs sm:text-sm">Security</span></TabsTrigger>
+              <TabsTrigger value="data" className="gap-1 sm:gap-2 rounded-xl"><Database className="h-3.5 w-3.5 sm:h-4 sm:w-4" /><span className="hidden sm:inline text-xs sm:text-sm">Data</span></TabsTrigger>
+              <TabsTrigger value="audit" className="gap-1 sm:gap-2 rounded-xl"><ScrollText className="h-3.5 w-3.5 sm:h-4 sm:w-4" /><span className="hidden sm:inline text-xs sm:text-sm">Audit</span></TabsTrigger>
+            </TabsList>
+          </div>
 
           <TabsContent value="profile" className="animate-enter"><ProfileCard /></TabsContent>
           <TabsContent value="general" className="animate-enter"><GeneralSection /></TabsContent>

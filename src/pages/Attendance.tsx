@@ -24,12 +24,14 @@ const Attendance = () => {
         </div>
 
         <Tabs defaultValue="overview" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-4 h-auto p-1 bg-muted/50">
-            <TabsTrigger value="overview" className="rounded-xl">Overview</TabsTrigger>
-            <TabsTrigger value="checkin" className="rounded-xl">Check-In/Out</TabsTrigger>
-            <TabsTrigger value="mark" className="rounded-xl">Calendar</TabsTrigger>
-            <TabsTrigger value="report" className="rounded-xl">Reports</TabsTrigger>
-          </TabsList>
+          <div className="w-full overflow-x-auto">
+            <TabsList className="grid grid-cols-2 sm:grid-cols-4 h-auto p-1 bg-muted/50 min-w-[320px]">
+              <TabsTrigger value="overview" className="rounded-xl">Overview</TabsTrigger>
+              <TabsTrigger value="checkin" className="rounded-xl">Check-In/Out</TabsTrigger>
+              <TabsTrigger value="mark" className="rounded-xl">Calendar</TabsTrigger>
+              <TabsTrigger value="report" className="rounded-xl">Reports</TabsTrigger>
+            </TabsList>
+          </div>
 
           <TabsContent value="overview" className="animate-enter"><AttendanceOverview /></TabsContent>
           <TabsContent value="checkin" className="animate-enter"><CheckInOut /></TabsContent>

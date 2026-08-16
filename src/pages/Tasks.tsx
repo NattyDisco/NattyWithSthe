@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -119,9 +119,9 @@ const Tasks = () => {
   return (
     <PageBackground variant="tasks">
       <div className="space-y-6">
-        <div className="flex items-center justify-between flex-wrap gap-4">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">Task Management</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Task Management</h1>
             <p className="text-muted-foreground">Organize and track your HR tasks.</p>
           </div>
           <div className="flex gap-2">
@@ -133,8 +133,9 @@ const Tasks = () => {
               <Button><Plus className="h-4 w-4 mr-2" />New Task</Button>
             </DialogTrigger>
             <DialogContent className="max-w-md">
-              <DialogHeader><DialogTitle>Create Task</DialogTitle></DialogHeader>
-              <div className="grid gap-4 py-4">
+              <DialogHeader><DialogTitle>Create Task</DialogTitle><DialogDescription>Enter task details and assignees.</DialogDescription></DialogHeader>
+              <div className="flex-1 overflow-y-auto min-h-0">
+                <div className="grid gap-4 py-2">
                 <div className="space-y-1">
                   <Label>Title</Label>
                   <Input value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} placeholder="Task title" />
@@ -143,7 +144,7 @@ const Tasks = () => {
                   <Label>Description</Label>
                   <Textarea value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} placeholder="Optional details..." />
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1">
                     <Label>Priority</Label>
                     <Select value={form.priority} onValueChange={v => setForm(p => ({ ...p, priority: v }))}>
@@ -163,7 +164,7 @@ const Tasks = () => {
                     </Select>
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1">
                     <Label>Due Date</Label>
                     <Input type="date" value={form.due_date} onChange={e => setForm(p => ({ ...p, due_date: e.target.value }))} />
@@ -174,10 +175,14 @@ const Tasks = () => {
                   </div>
                 </div>
               </div>
-              <Button onClick={addTask} className="w-full" disabled={submitting}>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setOpen(false)} className="h-10">Cancel</Button>
+              <Button onClick={addTask} disabled={submitting} className="h-10">
                 {submitting ? "Creating..." : "Create Task"}
               </Button>
-            </DialogContent>
+            </DialogFooter>
+          </DialogContent>
             </Dialog>
           </div>
         </div>
@@ -215,7 +220,7 @@ const Tasks = () => {
                 {loading && <p className="text-center text-muted-foreground py-8">Loading tasks...</p>}
                 {activeTasks.length === 0 && <p className="text-center text-muted-foreground py-8">No active tasks</p>}
                 {activeTasks.map(task => (
-                  <div key={task.id} className="flex items-start gap-3 py-3 px-4 rounded-xl hover:bg-muted/50 group border-b last:border-0 transition-colors">
+                  <div key={task.id} className="flex items-start gap-3 py-3 px-3 sm:px-4 rounded-xl hover:bg-muted/50 group border-b last:border-0 transition-colors">
                     <Checkbox checked={false} onCheckedChange={() => toggleTask(task.id, task.completed)} className="mt-1" />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
@@ -229,8 +234,8 @@ const Tasks = () => {
                         {task.assigned_to && <span>→ {task.assigned_to}</span>}
                       </div>
                     </div>
-                    <Button variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100 h-7 w-7 shrink-0 hover:bg-destructive/10 hover:text-destructive" onClick={() => deleteTask(task.id)}>
-                      <Trash2 className="h-3 w-3" />
+                    <Button variant="ghost" size="icon" className="h-7 w-7 sm:h-8 sm:w-8 shrink-0 hover:bg-destructive/10 hover:text-destructive opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity" onClick={() => deleteTask(task.id)}>
+                      <Trash2 className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                     </Button>
                   </div>
                 ))}
@@ -243,11 +248,11 @@ const Tasks = () => {
                 {loading && <p className="text-center text-muted-foreground py-8">Loading tasks...</p>}
                 {completedTasks.length === 0 && <p className="text-center text-muted-foreground py-8">No completed tasks</p>}
                 {completedTasks.map(task => (
-                  <div key={task.id} className="flex items-center gap-3 py-2 px-4 rounded-xl hover:bg-muted/50 group transition-colors">
+                  <div key={task.id} className="flex items-center gap-3 py-2 px-3 sm:px-4 rounded-xl hover:bg-muted/50 group transition-colors">
                     <Checkbox checked={true} onCheckedChange={() => toggleTask(task.id, task.completed)} />
                     <span className="line-through text-muted-foreground flex-1">{task.title}</span>
-                    <Button variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100 h-7 w-7 hover:bg-destructive/10 hover:text-destructive" onClick={() => deleteTask(task.id)}>
-                      <Trash2 className="h-3 w-3" />
+                    <Button variant="ghost" size="icon" className="h-7 w-7 sm:h-8 sm:w-8 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 hover:bg-destructive/10 hover:text-destructive transition-opacity" onClick={() => deleteTask(task.id)}>
+                      <Trash2 className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                     </Button>
                   </div>
                 ))}

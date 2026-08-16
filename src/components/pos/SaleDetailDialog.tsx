@@ -1,6 +1,7 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { ReceiptText } from "lucide-react";
 import type { SaleRecord } from "@/hooks/useSales";
 
@@ -13,7 +14,7 @@ interface Props {
 
 const SaleDetailDialog = ({ sale, onClose }: Props) => (
   <Dialog open={!!sale} onOpenChange={() => onClose()}>
-    <DialogContent className="max-w-md max-h-[85dvh] overflow-y-auto">
+    <DialogContent className="max-w-md">
       <DialogHeader>
         <DialogTitle className="flex items-center gap-2">
           <ReceiptText className="h-5 w-5" /> Sale {sale?.sale_number}
@@ -22,8 +23,9 @@ const SaleDetailDialog = ({ sale, onClose }: Props) => (
           {sale?.sale_date ? new Date(sale.sale_date).toLocaleString() : ""}
         </DialogDescription>
       </DialogHeader>
-      {sale && (
-        <div className="space-y-3">
+      <div className="flex-1 overflow-y-auto min-h-0">
+        {sale && (
+          <div className="space-y-3">
           <Table>
             <TableHeader>
               <TableRow>
@@ -56,9 +58,13 @@ const SaleDetailDialog = ({ sale, onClose }: Props) => (
             <span className="text-muted-foreground">Payment</span>
             <Badge variant="outline">{sale.payment_method}</Badge>
           </div>
+         </div>
+       )}
         </div>
-      )}
-    </DialogContent>
+         <DialogFooter>
+           <Button variant="outline" onClick={onClose} className="h-10">Close</Button>
+         </DialogFooter>
+       </DialogContent>
   </Dialog>
 );
 

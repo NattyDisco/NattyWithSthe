@@ -10,15 +10,20 @@ export const useUserRole = () => {
   useEffect(() => {
     let mounted = true;
     (async () => {
-      const { data: u } = await supabase.auth.getUser();
-      if (!u.user) { if (mounted) { setRoles([]); setLoading(false); } return; }
-      const { data } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", u.user.id);
-      if (mounted) {
-        setRoles((data ?? []).map((r: any) => r.role as AppRole));
-        setLoading(false);
+      try {
+        const { data: u } = await supabase.auth.getUser();
+        if (!u.user) { if (mounted) { setRoles([]); setLoading(false); } return; }
+        const { data } = await supabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", u.user.id);
+        if (mounted) {
+          setRoles((data ?? []).map((r: any) => r.role as AppRole));
+          setLoading(false);
+        }
+      } catch (err) {
+        console.error("useUserRole error:", err);
+        if (mounted) setLoading(false);
       }
     })();
     return () => { mounted = false; };

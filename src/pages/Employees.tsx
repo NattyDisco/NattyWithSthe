@@ -10,7 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle
 } from "@/components/ui/dialog";
 import { Plus, Pencil, Trash2, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
@@ -160,14 +160,14 @@ const Employees = () => {
       <div className="space-y-6">
         <div className="flex items-center justify-between flex-wrap gap-4">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">Employees</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Employees</h1>
             <p className="text-muted-foreground mt-1">Manage your team members and their details.</p>
           </div>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={() => navigate("/")} className="gap-1.5">
               <ArrowLeft className="h-4 w-4" /> Back
             </Button>
-            <Button onClick={openAdd} size="lg">
+            <Button onClick={openAdd} size="lg" className="h-10 sm:h-11">
               <Plus className="w-4 h-4 mr-2" />
               Add Employee
             </Button>
@@ -182,17 +182,18 @@ const Employees = () => {
             {loading ? (
               <div className="py-12 text-center text-muted-foreground">Loading employees...</div>
             ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Department</TableHead>
-                    <TableHead>Position</TableHead>
-                    <TableHead>Email</TableHead>
-                    <TableHead className="text-right">Salary</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="whitespace-nowrap">Name</TableHead>
+                      <TableHead className="whitespace-nowrap">Department</TableHead>
+                      <TableHead className="whitespace-nowrap">Position</TableHead>
+                      <TableHead className="whitespace-nowrap">Email</TableHead>
+                      <TableHead className="text-right whitespace-nowrap">Salary</TableHead>
+                      <TableHead className="text-right whitespace-nowrap">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
 
                 <TableBody>
                   {employees.length === 0 && (
@@ -235,87 +236,101 @@ const Employees = () => {
                   ))}
                 </TableBody>
               </Table>
-            )}
-          </CardContent>
-        </Card>
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
         <Dialog open={open} onOpenChange={setOpen}>
-          <DialogContent className="max-w-2xl max-h-[85dvh] overflow-y-auto">
+          <DialogContent className="max-w-2xl">
             <DialogHeader>
               <DialogTitle className="text-xl">
                 {editing ? "Edit Employee" : "Add Employee"}
               </DialogTitle>
+              <DialogDescription>
+                {editing ? "Update employee information below." : "Add a new employee to the system."}
+              </DialogDescription>
             </DialogHeader>
 
-            <div className="grid gap-4 py-2">
-              {[
-                { label: "Full Name", key: "name", placeholder: "John Doe" },
-                { label: "Employee ID (optional)", key: "employeeId", placeholder: "EMP-1234" },
-                { label: "Department", key: "department", placeholder: "Engineering" },
-                { label: "Position", key: "position", placeholder: "Software Engineer" },
-                { label: "Phone Number", key: "phone", placeholder: "+266 5XXX XXXX" },
-                { label: "Email (optional)", key: "email", type: "email", placeholder: "john@company.com" },
-                { label: "Profile Photo URL (optional)", key: "photo_url", placeholder: "https://..." },
-              ].map((field) => (
-                <div key={field.key} className="space-y-1.5">
-                  <Label className="text-sm font-medium">{field.label}</Label>
-                  <Input
-                    type={field.type || "text"}
-                    placeholder={field.placeholder}
-                    value={form[field.key as keyof Form]}
-                    onChange={e => handleChange(field.key as keyof Form, e.target.value)}
-                  />
+            <div className="flex-1 overflow-y-auto min-h-0">
+              <div className="grid gap-4 py-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {[
+                    { label: "Full Name", key: "name", placeholder: "John Doe", sm: true },
+                    { label: "Employee ID (optional)", key: "employeeId", placeholder: "EMP-1234", sm: true },
+                    { label: "Department", key: "department", placeholder: "Engineering", sm: true },
+                    { label: "Position", key: "position", placeholder: "Software Engineer", sm: true },
+                    { label: "Phone Number", key: "phone", placeholder: "+266 5XXX XXXX", sm: true },
+                    { label: "Email (optional)", key: "email", type: "email", placeholder: "john@company.com", sm: true },
+                    { label: "Profile Photo URL (optional)", key: "photo_url", placeholder: "https://...", sm: true },
+                  ].map((field) => (
+                    <div key={field.key} className="space-y-1.5">
+                      <Label className="text-sm font-medium">{field.label}</Label>
+                      <Input
+                        type={field.type || "text"}
+                        placeholder={field.placeholder}
+                        value={form[field.key as keyof Form]}
+                        onChange={e => handleChange(field.key as keyof Form, e.target.value)}
+                      />
+                    </div>
+                  ))}
                 </div>
-              ))}
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <Label className="text-sm font-medium">Join Date</Label>
-                  <Input
-                    type="date"
-                    value={form.joinDate}
-                    onChange={e => handleChange("joinDate", e.target.value)}
-                  />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <Label className="text-sm font-medium">Join Date</Label>
+                    <Input
+                      type="date"
+                      value={form.joinDate}
+                      onChange={e => handleChange("joinDate", e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-sm font-medium">Salary</Label>
+                    <Input
+                      type="number"
+                      placeholder="0"
+                      value={form.salary}
+                      onChange={e => handleChange("salary", e.target.value)}
+                    />
+                  </div>
                 </div>
-                <div className="space-y-1.5">
-                  <Label className="text-sm font-medium">Salary</Label>
-                  <Input
-                    type="number"
-                    placeholder="0"
-                    value={form.salary}
-                    onChange={e => handleChange("salary", e.target.value)}
-                  />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <Label className="text-sm font-medium">Status</Label>
+                    <select
+                      className="w-full rounded-xl border-2 border-input bg-background px-4 py-2.5 text-sm focus:border-primary/50 focus:ring-2 focus:ring-ring focus:ring-offset-2 transition-all"
+                      value={form.status}
+                      onChange={e => handleChange("status", e.target.value)}
+                    >
+                      <option value="active">Active</option>
+                      <option value="inactive">Inactive</option>
+                      <option value="on_leave">On Leave</option>
+                      <option value="terminated">Terminated</option>
+                    </select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-sm font-medium">Branch</Label>
+                    <select
+                      className="w-full rounded-xl border-2 border-input bg-background px-4 py-2.5 text-sm focus:border-primary/50 focus:ring-2 focus:ring-ring focus:ring-offset-2 transition-all"
+                      value={form.branch_id}
+                      onChange={e => handleChange("branch_id", e.target.value)}
+                    >
+                      <option value="">— None —</option>
+                      {branches.map(b => (
+                        <option key={b.id} value={b.id}>{b.name}</option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <Label className="text-sm font-medium">Status</Label>
-                  <select
-                    className="w-full rounded-xl border-2 border-input bg-background px-4 py-2.5 text-sm focus:border-primary/50 focus:ring-2 focus:ring-ring focus:ring-offset-2 transition-all"
-                    value={form.status}
-                    onChange={e => handleChange("status", e.target.value)}
-                  >
-                    <option value="active">Active</option>
-                    <option value="inactive">Inactive</option>
-                    <option value="on_leave">On Leave</option>
-                    <option value="terminated">Terminated</option>
-                  </select>
-                </div>
-                <div className="space-y-1.5">
-                  <Label className="text-sm font-medium">Branch</Label>
-                  <select
-                    className="w-full rounded-xl border-2 border-input bg-background px-4 py-2.5 text-sm focus:border-primary/50 focus:ring-2 focus:ring-ring focus:ring-offset-2 transition-all"
-                    value={form.branch_id}
-                    onChange={e => handleChange("branch_id", e.target.value)}
-                  >
-                    <option value="">— None —</option>
-                    {branches.map(b => (
-                      <option key={b.id} value={b.id}>{b.name}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
 
-              <Button className="w-full h-11" onClick={handleSubmit} disabled={submitting}>
+                <p className="text-xs text-center text-muted-foreground">
+                  Employees sign in with Employee ID / Name + Phone. No password or auth account is created.
+                </p>
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setOpen(false)} className="h-10">Cancel</Button>
+              <Button className="w-full sm:w-auto h-11" onClick={handleSubmit} disabled={submitting}>
                 {submitting ? (
                   <span className="flex items-center gap-2">
                     <span className="h-4 w-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
@@ -325,10 +340,7 @@ const Employees = () => {
                   <>{editing ? "Update" : "Add"} Employee</>
                 )}
               </Button>
-              <p className="text-xs text-center text-muted-foreground">
-                Employees sign in with Employee ID / Name + Phone. No password or auth account is created.
-              </p>
-            </div>
+            </DialogFooter>
           </DialogContent>
         </Dialog>
 

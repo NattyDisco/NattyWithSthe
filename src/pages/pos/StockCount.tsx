@@ -238,15 +238,17 @@ const StockCount = () => {
 
       {/* Past Counts Dialog */}
       <Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
-        <DialogContent className="max-w-2xl max-h-[85dvh] overflow-y-auto">
+        <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>Past Stock Counts</DialogTitle>
             <DialogDescription>History of completed count sessions.</DialogDescription>
           </DialogHeader>
-          {sessions.length === 0 ? (
+          <div className="flex-1 overflow-y-auto min-h-0">
+            {sessions.length === 0 ? (
             <p className="text-center text-muted-foreground py-6">No completed counts yet.</p>
           ) : (
-            <Table>
+            <div className="overflow-x-auto">
+              <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Session ID</TableHead>
@@ -267,12 +269,17 @@ const StockCount = () => {
                   </TableRow>
                 ))}
               </TableBody>
-            </Table>
-          )}
-        </DialogContent>
-      </Dialog>
-    </div>
-  );
-};
+             </Table>
+             </div>
+            )}
+             </div>
+             <DialogFooter>
+               <Button variant="outline" onClick={() => setHistoryOpen(false)} className="h-10">Close</Button>
+              </DialogFooter>
+           </DialogContent>
+        </Dialog>
+     </div>
+   );
+ };
 
-export default StockCount;
+ export default StockCount;
