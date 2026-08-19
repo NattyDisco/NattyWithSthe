@@ -72,12 +72,6 @@ export const CompanyProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   useEffect(() => {
     load();
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(() => {
-      load();
-    });
-
-    return () => subscription.unsubscribe();
   }, []);
 
   const switchCompany = async (companyId: string) => {

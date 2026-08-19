@@ -41,7 +41,6 @@ const ResetPassword = () => {
     };
 
     supabase.auth.getSession().then(({ data }) => settle(data.session));
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => settle(session));
 
     const timer = setTimeout(() => {
       if (!settled) {

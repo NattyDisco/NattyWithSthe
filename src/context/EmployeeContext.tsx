@@ -113,14 +113,6 @@ export const EmployeeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   useEffect(() => {
     fetchEmployees();
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session) {
-        fetchEmployees();
-      }
-    });
-
-    return () => subscription.unsubscribe();
   }, [fetchEmployees]);
 
   const addEmployee = async (employee: EmployeeInput) => {
